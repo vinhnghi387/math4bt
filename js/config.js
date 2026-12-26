@@ -1,6 +1,6 @@
 // ====== CHỈ CẦN SỬA FILE NÀY ======
 window.CONFIG = {
-  tenWeb: "Lớp Toán 12A10",
+  tenWeb: "MATH FOR BT",
   moTa: "Học Toán miễn phí: bài giảng, tài liệu, luyện tập và thi thử, xem được trên điện thoại.",
   goiLa: "Thầy",              // "thầy" hoặc "cô"
   emailGiaoVien: "vinhnghi387@gmail.com", // phải trùng với email trong firestore.rules
