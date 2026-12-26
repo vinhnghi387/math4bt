@@ -17,8 +17,8 @@
   const byOrder = (a, b) => String(b.grade).localeCompare(String(a.grade)) || (a.order || 0) - (b.order || 0);
 
   // Khối lớp học sinh đang học (10, 11, 12), nhớ trên từng máy
-  let khoiMem = "";
-  const khoi = () => { try { return localStorage.getItem("khoi_" + (user && user.uid)) || khoiMem; } catch (e) { return khoiMem; } };
+  let khoiMem = "", khoiLop = ""; // khoiLop: khối của lớp giáo viên xếp, được ưu tiên
+  const khoi = () => { if (khoiLop) return khoiLop; try { return localStorage.getItem("khoi_" + (user && user.uid)) || khoiMem; } catch (e) { return khoiMem; } };
   const setKhoi = k => { khoiMem = k; try { localStorage.setItem("khoi_" + user.uid, k); } catch (e) {} };
   const examGrade = (e, lessons) => e.grade || (lessons.find(l => l.id === e.lessonId) || {}).grade || "";
   const inGrade = async list => { const L = await S.list("lessons", [["published", true]]); return list.filter(e => { const g = examGrade(e, L); return !g || String(g) === khoi(); }); };
@@ -33,7 +33,7 @@
     const cur = location.hash || "#/";
     $("#nav").innerHTML = L.map(([u, t]) => `<a href="${u}" class="${cur === u || (u !== "#/" && cur.startsWith(u)) ? "on" : ""}">${h(t)}</a>`).join("");
     $("#acct").innerHTML = user ? `<span>${h(prof ? prof.name : user.name)}</span><button id="lo">Thoát</button>` : "";
-    if (user && stu() && khoi()) { $("#acct").insertAdjacentHTML("afterbegin", `<button id="kh">Toán ${h(khoi())} ▾</button>`); $("#kh").onclick = () => chooseGrade(); }
+    if (user && stu() && khoi() && !khoiLop) { $("#acct").insertAdjacentHTML("afterbegin", `<button id="kh">Toán ${h(khoi())} ▾</button>`); $("#kh").onclick = () => chooseGrade(); }
     if (user) $("#lo").onclick = () => { S.logout(); location.hash = "#/"; };
     const inapp = /Zalo|FBAN|FBAV|Instagram|TikTok|musical_ly/i.test(navigator.userAgent);
     $("#notice").innerHTML = S.demo ? "<div>Đang chạy thử: dữ liệu mẫu, chỉ lưu trên máy này.</div>" : inapp && !user ? "<div>Em đang mở web trong Zalo/Facebook nên Google không cho đăng nhập. Bấm dấu ⋯ rồi chọn “Mở bằng trình duyệt”.</div>" : "";
@@ -282,5 +282,5 @@ ${loose.length ? `<h2>Chưa xếp lớp <span class="mut">${loose.length} em</sp
   }
   const X = window.Extra({ S, T, C, main, h, R, on, toast, go, dt, num, qHtml, paper, bindAns, lessonList, loginBtns, bindLogin, khoi, delBtn, ck, qr, user: () => user, prof: () => prof, stu });
   window.addEventListener("hashchange", route);
-  S.onUser(async u => { user = u; prof = null; try { if (u && !u.teacher) prof = await S.get("users", u.uid); if (prof && !khoi()) { const c = (await classes()).find(c => c.name === prof.lop); if (c) setKhoi(c.grade); } } catch (e) { toast(err(e)); } ready = true; route(); });
+  S.onUser(async u => { user = u; prof = null; khoiLop = ""; try { if (u && !u.teacher) prof = await S.get("users", u.uid); if (prof) { const c = (await classes()).find(c => c.name === prof.lop); if (c) khoiLop = String(c.grade); } } catch (e) { toast(err(e)); } ready = true; route(); });
 })();
