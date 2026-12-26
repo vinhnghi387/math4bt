@@ -16,12 +16,24 @@
   const go = p => { if (location.hash === p) route(); else location.hash = p; };
   const byOrder = (a, b) => String(b.grade).localeCompare(String(a.grade)) || (a.order || 0) - (b.order || 0);
 
+  // Khối lớp học sinh đang học (10, 11, 12), nhớ trên từng máy
+  let khoiMem = "";
+  const khoi = () => { try { return localStorage.getItem("khoi_" + (user && user.uid)) || khoiMem; } catch (e) { return khoiMem; } };
+  const setKhoi = k => { khoiMem = k; try { localStorage.setItem("khoi_" + user.uid, k); } catch (e) {} };
+  const examGrade = (e, lessons) => e.grade || (lessons.find(l => l.id === e.lessonId) || {}).grade || "";
+  const inGrade = async list => { const L = await S.list("lessons", [["published", true]]); return list.filter(e => { const g = examGrade(e, L); return !g || String(g) === khoi(); }); };
+  function chooseGrade() {
+    main.innerHTML = `<div class="card" style="max-width:420px;margin:0 auto;text-align:center"><h1>Em đang học lớp mấy?</h1><p class="mut">Web sẽ hiện nội dung Toán của lớp em chọn. Em đổi lại được ở góc trên.</p>${["10", "11", "12"].map(k => `<p><button class="pri" data-k="${k}" style="width:100%">Toán ${k}</button></p>`).join("")}</div>`;
+    on("[data-k]", "click", b => { setKhoi(b.dataset.k); route(); });
+  }
+
   function shell() {
-    const L = !user ? [["#/", "Trang chủ"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề và bài tập"], ["#/gv/hoidap", "Hỏi đáp"], ["#/gv/chang", "Chặng"], ["#/gv/diemdanh", "Điểm danh"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/thi", "Thi online"], ["#/onlai", "Ôn lại"], ["#/hoi", "Hỏi " + C.goiLa]] : [];
+    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề và bài tập"], ["#/gv/hoidap", "Hỏi đáp"], ["#/gv/chang", "Chặng"], ["#/gv/diemdanh", "Điểm danh"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/thi", "Thi online"], ["#/onlai", "Ôn lại"], ["#/hoi", "Hỏi " + C.goiLa]] : [];
     L.push(["#/maytinh", "Máy tính"]);
     const cur = location.hash || "#/";
     $("#nav").innerHTML = L.map(([u, t]) => `<a href="${u}" class="${cur === u || (u !== "#/" && cur.startsWith(u)) ? "on" : ""}">${h(t)}</a>`).join("");
     $("#acct").innerHTML = user ? `<span>${h(prof ? prof.name : user.name)}</span><button id="lo">Thoát</button>` : "";
+    if (user && stu() && khoi()) { $("#acct").insertAdjacentHTML("afterbegin", `<button id="kh">Toán ${h(khoi())} ▾</button>`); $("#kh").onclick = () => chooseGrade(); }
     if (user) $("#lo").onclick = () => { S.logout(); location.hash = "#/"; };
     const inapp = /Zalo|FBAN|FBAV|Instagram|TikTok|musical_ly/i.test(navigator.userAgent);
     $("#notice").innerHTML = S.demo ? "<div>Đang chạy thử: dữ liệu mẫu, chỉ lưu trên máy này.</div>" : inapp && !user ? "<div>Em đang mở web trong Zalo/Facebook nên Google không cho đăng nhập. Bấm dấu ⋯ rồi chọn “Mở bằng trình duyệt”.</div>" : "";
@@ -39,8 +51,8 @@
       return X.landing();
     }
     if (user.teacher) return go("#/gv/hocsinh");
-    const L = await S.list("lessons", [["published", true]]);
-    main.innerHTML = `<h1>Khóa học</h1>${lessonList(L, "#/bai/")}`;
+    const L = (await S.list("lessons", [["published", true]])).filter(l => String(l.grade) === khoi());
+    main.innerHTML = `<h1>Khóa học Toán ${h(khoi())}</h1>${lessonList(L, "#/bai/")}`;
   }
   function register() {
     const G = C.goiLa.toLowerCase(), lops = C.lopHoc || ["12A10", "Lớp khác"];
@@ -81,7 +93,7 @@
     const now = Date.now();
     return a.sort((x, y) => (y.openAt || 0) - (x.openAt || 0)).map(e => `<div class="card row sp"><div><h3>${h(e.title)}</h3><span class="mut">${e.count} câu, ${e.minutes ? e.minutes + " phút" : "không giới hạn giờ"}${e.openAt > now ? ", mở lúc " + dt(e.openAt) : ""}${e.closeAt ? ", đóng lúc " + dt(e.closeAt) : ""}</span></div><a class="btn pri" href="#/lam/${e.id}">${e.openAt > now ? "Phòng chờ" : "Vào bài"}</a></div>`).join("");
   }
-  async function exams() { const a = (await S.list("exams", [["published", true]])).filter(e => !e.lessonId); main.innerHTML = `<h1>Thi online</h1>${examCards(a)}`; }
+  async function exams() { const a = (await S.list("exams", [["published", true]])).filter(e => !e.lessonId); main.innerHTML = `<h1>Thi online Toán ${h(khoi())}</h1>${examCards(await inGrade(a))}`; }
 
   function qHtml(q, i, a, k, res) {
     const L = "ABCD", d = k ? "disabled" : ""; let o;
@@ -133,6 +145,7 @@
   async function review(box, only) {
     const [subs, all] = await Promise.all([S.list("submissions", [["uid", user.uid]]), S.list("exams", [["published", true]])]);
     const ids = only && only.map(e => e.id), L = {}, wrong = []; 
+    if (!ids) all.splice(0, all.length, ...await inGrade(all));
     const list = all.filter(e => e.revealed && (!ids || ids.includes(e.id)) && subs.some(s => s.examId === e.id && s.status === "done"));
     const data = await Promise.all(list.map(e => Promise.all([S.get("content", e.id), S.get("keys", e.id)])));
     list.forEach((e, n) => { const s = subs.find(x => x.examId === e.id), [c, k] = data[n], g = T.grade(c.questions, k.keys, s.answers); L[e.id] = [e.title, g.right, c.questions.length]; g.per.forEach((p, i) => { if (!p.ok) wrong.push([e, c.questions[i], k.keys[i]]); }); });
@@ -178,7 +191,7 @@
   async function gvExams(id) {
     if (id) {
       const nw = id === "moi", [e, k, L] = await Promise.all([nw ? { minutes: 0, revealed: true, published: true } : S.get("exams", id), nw ? null : S.get("keys", id), S.list("lessons")]);
-      main.innerHTML = `<p><a href="#/gv/de">Tất cả đề</a></p><h1>${nw ? "Thêm đề hoặc bài tập" : "Sửa đề"}</h1><form class="card"><label class="f">Tên<input name="title" required value="${h(e.title)}"></label><div class="g2"><label class="f">Thuộc bài học<select name="lessonId"><option value="">Không, đây là bài thi</option>${L.sort(byOrder).map(l => `<option value="${l.id}" ${l.id === e.lessonId ? "selected" : ""}>${h(l.grade + ". " + l.title)}</option>`).join("")}</select></label><label class="f">Số phút (0 = không giới hạn)<input name="minutes" type="number" min="0" value="${h(e.minutes)}"></label><label class="f">Mở lúc<input name="openAt" type="datetime-local" value="${loc(e.openAt)}"></label><label class="f">Đóng lúc<input name="closeAt" type="datetime-local" value="${loc(e.closeAt)}"></label></div>${ck("revealed", "Nộp xong được xem điểm và lời giải (bỏ chọn khi thi, công bố sau)", e.revealed)}${ck("published", "Hiện cho học sinh", e.published)}<label class="f">Nội dung đề (TeX)<textarea class="tex" name="tex" required spellcheck="false">${h(k ? k.tex : "")}</textarea></label><div class="row"><button type="button" id="smp">Chèn đề mẫu</button><button type="button" id="chk">Xem trước</button><button class="pri">Lưu</button>${nw ? "" : `<button type="button" class="bad" id="del">Xóa đề</button>`}</div></form><div id="pv"></div>`;
+      main.innerHTML = `<p><a href="#/gv/de">Tất cả đề</a></p><h1>${nw ? "Thêm đề hoặc bài tập" : "Sửa đề"}</h1><form class="card"><label class="f">Tên<input name="title" required value="${h(e.title)}"></label><div class="g2"><label class="f">Thuộc bài học<select name="lessonId"><option value="">Không, đây là bài thi</option>${L.sort(byOrder).map(l => `<option value="${l.id}" ${l.id === e.lessonId ? "selected" : ""}>${h(l.grade + ". " + l.title)}</option>`).join("")}</select></label><label class="f">Khối (đề thuộc bài học sẽ theo khối của bài)<select name="grade">${["12", "11", "10"].map(x => `<option ${x === String(e.grade || "12") ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Số phút (0 = không giới hạn)<input name="minutes" type="number" min="0" value="${h(e.minutes)}"></label><label class="f">Mở lúc<input name="openAt" type="datetime-local" value="${loc(e.openAt)}"></label><label class="f">Đóng lúc<input name="closeAt" type="datetime-local" value="${loc(e.closeAt)}"></label></div>${ck("revealed", "Nộp xong được xem điểm và lời giải (bỏ chọn khi thi, công bố sau)", e.revealed)}${ck("published", "Hiện cho học sinh", e.published)}<label class="f">Nội dung đề (TeX)<textarea class="tex" name="tex" required spellcheck="false">${h(k ? k.tex : "")}</textarea></label><div class="row"><button type="button" id="smp">Chèn đề mẫu</button><button type="button" id="chk">Xem trước</button><button class="pri">Lưu</button>${nw ? "" : `<button type="button" class="bad" id="del">Xóa đề</button>`}</div></form><div id="pv"></div>`;
       const f = main.querySelector("form"), pv = async () => { const p = T.parse(f.tex.value); if (/tikzpicture/.test(f.tex.value)) $("#pv").innerHTML = "<p>Đang vẽ hình, lần đầu có thể mất vài chục giây…</p>"; p.figErr = await window.TikZ.apply(p); p.warn.push(...p.figErr); $("#pv").innerHTML = `<h2>Đọc được ${p.questions.length} câu</h2>${p.warn.map(w => `<p class="card" style="color:var(--bad)">${h(w)}</p>`).join("")}${paper(p.questions, p.keys.map(x => x.a), p.keys)}`; return p; };
       on("#smp", "click", () => { f.tex.value = (f.tex.value ? f.tex.value + "\n" : "") + window.SAMPLE_TEX; pv(); }); on("#chk", "click", pv);
       on("form", "submit", async (_, ev) => {
@@ -186,7 +199,7 @@
         if (p.warn.some(w => /bỏ qua/.test(w)) && !f._ok) { f._ok = 1; $("#pv").scrollIntoView(); return toast("Có câu bị bỏ qua. Sửa lại, hoặc bấm Lưu lần nữa để lưu các câu đọc được."); }
         const ms = v => v ? new Date(v).getTime() : 0, x = nw ? "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) : id;
         await S.set("content", x, { questions: p.questions }); await S.set("keys", x, { keys: p.keys, tex: f.tex.value });
-        await S.set("exams", x, { title: f.title.value.trim(), lessonId: f.lessonId.value, minutes: +f.minutes.value || 0, openAt: ms(f.openAt.value), closeAt: ms(f.closeAt.value), revealed: f.revealed.checked, published: f.published.checked, count: p.questions.length });
+        await S.set("exams", x, { title: f.title.value.trim(), lessonId: f.lessonId.value, grade: String((L.find(l => l.id === f.lessonId.value) || {}).grade || f.grade.value), minutes: +f.minutes.value || 0, openAt: ms(f.openAt.value), closeAt: ms(f.closeAt.value), revealed: f.revealed.checked, published: f.published.checked, count: p.questions.length });
         toast("Đã lưu."); go("#/gv/de");
       });
       return delBtn("#del", async () => { await S.del("exams", id); await S.del("content", id); await S.del("keys", id); go("#/gv/de"); });
@@ -236,11 +249,12 @@
     try {
       if (a === "ph") return await X.parentView(b);
       if (a === "maytinh") return calcPage();
-      if (a === "chang" && b && !user) return await X.drill(b);
+      if (a === "chang" && !user) return b ? await X.drill(b) : await X.path();
       if (user && !user.teacher && !prof) return register();
       if (a === "bai") return await lesson(b);
       if (user && !user.teacher && !stu()) return await waiting();
       if (!user) return await home();
+      if (stu() && !khoi() && ["", "chang", "thi", "onlai"].includes(a || "") && !b) return chooseGrade();
       if (a === "lam") return await take(b);
       if (a === "chang") return b ? await X.drill(b) : await X.path();
       if (a === "dd" && !user.teacher) return await X.checkIn(b, c);
@@ -251,7 +265,7 @@
       await home();
     } catch (e) { if (my === seq) main.innerHTML = `<h1>Chưa tải được</h1><p>${h(err(e))}</p><a class="btn" href="#/">Về trang chủ</a>`; }
   }
-  const X = window.Extra({ S, T, C, main, h, R, on, toast, go, dt, num, qHtml, paper, bindAns, lessonList, loginBtns, bindLogin, delBtn, ck, qr, user: () => user, prof: () => prof, stu });
+  const X = window.Extra({ S, T, C, main, h, R, on, toast, go, dt, num, qHtml, paper, bindAns, lessonList, loginBtns, bindLogin, khoi, delBtn, ck, qr, user: () => user, prof: () => prof, stu });
   window.addEventListener("hashchange", route);
   S.onUser(async u => { user = u; prof = null; try { if (u && !u.teacher) prof = await S.get("users", u.uid); } catch (e) { toast(err(e)); } ready = true; route(); });
 })();
