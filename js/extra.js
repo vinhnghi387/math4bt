@@ -97,24 +97,25 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
       const kind = { tn: "Trắc nghiệm", ds: "Đúng sai", tln: "Trả lời ngắn" }[q.type];
       stage.innerHTML = `<p class="kind">${h(d.title)}</p>${qHtml(q, 0, undefined)}`;
       stage.querySelector(".q h3").textContent = "Câu " + (n + 1);
-      stage.querySelector(".q h3").insertAdjacentHTML("afterend", `<span class="tag">${kind}${missed.has(n) ? " · làm lại" : ""}</span>`);
+      stage.querySelector(".q h3").insertAdjacentHTML("afterend", `<span class="tag">${kind}</span>`);
       foot.className = ""; foot.innerHTML = `<div class="acts"><button class="see">Xem đáp án</button><button class="go" disabled>Kiểm tra</button></div>`;
       foot.querySelector(".see").onclick = () => check(true);
       bindAns(ans, () => foot.querySelector(".go").disabled = !full());
       foot.querySelector(".go").onclick = () => check(false);
       stage.scrollTop = 0; (stage.querySelector("input:not([type=radio])") || box).focus();
     }
-    // peek: em bấm "Xem đáp án", câu đó tính là chưa đúng ngay và sẽ quay lại
+    // peek: em bấm "Xem đáp án", câu đó tính là chưa đúng
     function check(peek) {
       const n = queue[0], q = d.questions[n], k = d.keys[n], ok = !peek && T.grade([q], [k], ans).per[0].ok;
-      if (ok) { queue.shift(); solved++; combo++; xp += missed.has(n) ? 5 : 10; }
-      else { queue.push(queue.shift()); missed.add(n); combo = 0; }
+      queue.shift(); solved++; // mỗi câu làm một lần
+      if (ok) { combo++; xp += 10; }
+      else { missed.add(n); combo = 0; }
       if (!peek) beep(ok);
-      top(); box.querySelector(".count").textContent = Math.min(solved + (ok ? 0 : 1), total) + "/" + total;
+      top(); box.querySelector(".count").textContent = solved + "/" + total;
       stage.innerHTML = `<p class="kind">${h(d.title)}</p>${qHtml(q, 0, peek ? undefined : ans[0], k)}`;
       stage.querySelector(".q h3").textContent = "Câu " + (n + 1);
       foot.className = ok ? "good" : "bad";
-      foot.innerHTML = `<p aria-live="polite"><b>${ok ? (combo >= 3 ? `Tuyệt vời! ${combo} câu đúng liên tiếp` : "Chính xác!") : peek ? "Xem kĩ lời giải nhé, câu này sẽ quay lại." : "Chưa đúng, xem lời giải rồi câu này sẽ quay lại nhé."}</b></p><div class="acts"><button class="go">Tiếp tục</button></div>`;
+      foot.innerHTML = `<p aria-live="polite"><b>${ok ? (combo >= 3 ? `Tuyệt vời! ${combo} câu đúng liên tiếp` : "Chính xác!") : peek ? "Em xem kĩ lời giải nhé." : "Chưa đúng, em xem lời giải nhé."}</b></p><div class="acts"><button class="go">${queue.length ? "Tiếp tục" : "Kết thúc"}</button></div>`;
       foot.querySelector(".go").onclick = () => queue.length ? ask() : win();
       foot.querySelector(".go").focus();
     }
@@ -127,10 +128,11 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
         catch (e) { toast("Chưa lưu được kết quả, em kiểm tra mạng nhé."); }
       }
       stage.innerHTML = `<div class="end"><div class="big">${pass ? "🏆" : "💪"}</div><h1>${pass ? "Qua chặng rồi!" : "Hoàn thành!"}</h1>
-<div class="stats"><div><small>ĐIỂM XP</small><b>+${xp}</b></div><div><small>ĐÚNG NGAY</small><b>${Math.round(first / total * 100)}%</b></div>${A.stu() ? `<div><small>CHUỖI NGÀY</small><b>🔥 ${G.streak}</b></div>` : ""}</div>
-${pass ? "" : `<p>Cần đúng ngay từ 80% số câu để ô sáng vàng.</p>`}${A.stu() ? "" : `<p class="mut">Chơi thử: kết quả không được lưu.</p>`}</div>`;
-      foot.className = ""; foot.innerHTML = `<div class="acts"><button class="go">${pass ? "Đi tiếp" : "Làm lại"}</button>${pass ? "" : `<a href="#/chang">Về chặng luyện</a>`}</div>`;
-      foot.querySelector(".go").onclick = () => pass ? go("#/chang") : drill(id);
+<div class="stats"><div><small>ĐIỂM XP</small><b>+${xp}</b></div><div><small>ĐÚNG</small><b>${Math.round(first / total * 100)}%</b></div>${A.stu() ? `<div><small>CHUỖI NGÀY</small><b>🔥 ${G.streak}</b></div>` : ""}</div>
+${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A.stu() ? "" : `<p class="mut">Chơi thử: kết quả không được lưu.</p>`}</div>`;
+      foot.className = ""; foot.innerHTML = `<div class="acts"><button class="go">Kết thúc</button>${pass ? "" : `<button class="see">Làm lại</button>`}</div>`;
+      foot.querySelector(".go").onclick = () => go("#/chang");
+      if (!pass) foot.querySelector(".see").onclick = () => drill(id);
       beep(true);
     }
     ask();
