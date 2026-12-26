@@ -54,8 +54,9 @@
     const L = (await S.list("lessons", [["published", true]])).filter(l => String(l.grade) === khoi());
     main.innerHTML = `<h1>Khóa học Toán ${h(khoi())}</h1>${lessonList(L, "#/bai/")}`;
   }
-  function register() {
-    const G = C.goiLa.toLowerCase(), lops = C.lopHoc || ["12A10", "Lớp khác"];
+  async function register() {
+    const made = (await classes().catch(() => [])).map(c => c.name);
+    const G = C.goiLa.toLowerCase(), lops = made.length ? [...made, OTHER] : C.lopHoc || ["12A10", OTHER];
     main.innerHTML = `<div class="card" style="max-width:420px;margin:0 auto"><p style="text-align:center;margin:0"><img src="img/logo.png" alt="Logo ${h(C.tenWeb)}" width="130" height="130" style="border-radius:22px;border:2px solid #dde;padding:6px;box-sizing:border-box;background:#fff"></p><h1 style="text-align:center">Đăng kí vào lớp</h1><p class="mut" style="text-align:center">Tài khoản <b style="overflow-wrap:anywhere">${h(user.email)}</b> chưa có trong lớp nào. Điền thông tin để ${h(G)} duyệt.</p><form><label class="f">Họ và tên (ghi đầy đủ, có dấu)<input name="n" required maxlength="90" autocomplete="name" value="${h(user.name)}"></label><label class="f">Số điện thoại (của em hoặc phụ huynh)<input name="p" type="tel" required pattern="0[0-9]{9}" maxlength="10" placeholder="0901234567" title="10 chữ số, bắt đầu bằng 0"></label><label class="f">Lớp em học<select name="l" required><option value="">— Chọn lớp —</option>${lops.map(x => `<option>${h(x)}</option>`).join("")}</select></label><button class="pri" style="width:100%">Gửi yêu cầu</button></form><p style="margin-bottom:0"><button type="button" id="sw" style="width:100%">Dùng tài khoản Google khác</button></p></div>`;
     on("form", "submit", async (f, e) => { e.preventDefault(); await S.set("users", user.uid, { name: f.n.value.trim(), sdt: f.p.value.trim(), lop: f.l.value, email: user.email, status: "pending", createdAt: S.SV }); prof = await S.get("users", user.uid); route(); });
     on("#sw", "click", () => S.login("hs"));
@@ -165,9 +166,23 @@
   }
 
   // ===== GIÁO VIÊN =====
+  // Danh sách lớp do giáo viên tạo: site/classes = { list: [{ name, grade }] }
+  const classes = async () => { const d = await S.get("site", "classes"); return (d && d.list) || []; };
+  const OTHER = "Lớp khác";
   async function gvStudents() {
-    const a = (await S.list("users")).sort((x, y) => (x.status === "pending" ? 0 : 1) - (y.status === "pending" ? 0 : 1) || String(x.lop).localeCompare(y.lop) || x.name.localeCompare(y.name, "vi")), p = a.filter(x => x.status === "pending"), N = { pending: "Chờ duyệt", approved: "Đang học", blocked: "Đã khóa" };
-    main.innerHTML = `<div class="row sp"><h1>Học sinh (${a.length})</h1>${p.length ? `<button class="pri" id="all">Duyệt cả ${p.length} em đang chờ</button>` : ""}</div>${a.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điện thoại</th><th>Email</th><th>Trạng thái</th><th></th></tr>${a.map(u => `<tr><td>${h(u.name)}</td><td>${h(u.lop)}</td><td>${h(u.sdt || "")}</td><td>${h(u.email)}</td><td><span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status]}</span></td><td><button data-u="${u.id}" data-v="${u.status === "approved" ? "blocked" : "approved"}">${u.status === "approved" ? "Khóa" : u.status === "blocked" ? "Mở lại" : "Duyệt"}</button>${u.status === "approved" ? ` <a class="btn" href="#/gv/phuhuynh/${u.id}">Link phụ huynh</a>` : ""}</td></tr>`).join("")}</table></div>` : `<p>Chưa có em nào. Gửi địa chỉ web cho lớp để các em đăng nhập.</p>`}`;
+    const [all, C2] = await Promise.all([S.list("users"), classes()]);
+    const a = all.sort((x, y) => (x.status === "pending" ? 0 : 1) - (y.status === "pending" ? 0 : 1) || x.name.localeCompare(y.name, "vi")), p = a.filter(x => x.status === "pending"), N = { pending: "Chờ duyệt", approved: "Đang học", blocked: "Đã khóa" };
+    const names = C2.map(c => c.name), loose = a.filter(u => !names.includes(u.lop));
+    const pickClass = u => `<select data-as="${u.id}" aria-label="Xếp lớp cho ${h(u.name)}">${names.includes(u.lop) ? "" : `<option value="" selected>${u.lop && u.lop !== OTHER ? "Em ghi: " + h(u.lop) : "Chưa xếp"}</option>`}${names.map(n => `<option ${n === u.lop ? "selected" : ""}>${h(n)}</option>`).join("")}${names.includes(u.lop) ? `<option value="${OTHER}">Bỏ khỏi lớp</option>` : ""}</select>`;
+    const table = list => list.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điện thoại</th><th>Email</th><th>Trạng thái</th><th></th></tr>${list.map(u => `<tr><td>${h(u.name)}</td><td>${pickClass(u)}</td><td>${h(u.sdt || "")}</td><td>${h(u.email)}</td><td><span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status]}</span></td><td><button data-u="${u.id}" data-v="${u.status === "approved" ? "blocked" : "approved"}">${u.status === "approved" ? "Khóa" : u.status === "blocked" ? "Mở lại" : "Duyệt"}</button>${u.status === "approved" ? ` <a class="btn" href="#/gv/phuhuynh/${u.id}">Link phụ huynh</a>` : ""}</td></tr>`).join("")}</table></div>` : `<p class="mut">Chưa có em nào trong lớp này.</p>`;
+    main.innerHTML = `<div class="row sp"><h1>Học sinh (${a.length})</h1>${p.length ? `<button class="pri" id="all">Duyệt cả ${p.length} em đang chờ</button>` : ""}</div>
+<form class="card" id="nc"><h3>Tạo lớp mới</h3><div class="g2"><label class="f">Tên lớp<input name="n" required maxlength="60" placeholder="12A10"></label><label class="f">Khối<select name="g"><option>12</option><option>11</option><option>10</option></select></label></div><button class="pri">Tạo lớp</button></form>
+${C2.map((c, i) => { const L = a.filter(u => u.lop === c.name); return `<div class="row sp"><h2>${h(c.name)} <span class="mut">Toán ${h(c.grade)} · ${L.length} em</span></h2><button class="bad" data-rm="${i}">Xóa lớp</button></div>${table(L)}`; }).join("")}
+${loose.length ? `<h2>Chưa xếp lớp <span class="mut">${loose.length} em</span></h2>${table(loose)}` : ""}${a.length ? "" : `<p class="mut">Chưa có em nào. Gửi địa chỉ web cho lớp để các em đăng nhập.</p>`}`;
+    const saveClasses = list => S.set("site", "classes", { list });
+    on("#nc", "submit", async (f, e) => { e.preventDefault(); const n = f.n.value.trim(); if (!n || n === OTHER) return toast("Đặt tên lớp khác nhé."); if (names.includes(n)) return toast("Đã có lớp này."); await saveClasses([...C2, { name: n, grade: f.g.value }]); gvStudents(); });
+    on("[data-rm]", "click", async b => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Bấm lần nữa để xóa lớp"; return; } await saveClasses(C2.filter((_, i) => i !== +b.dataset.rm)); gvStudents(); });
+    on("[data-as]", "change", async el => { if (!el.value) return; await S.set("users", el.dataset.as, { lop: el.value }); toast("Đã xếp lớp."); gvStudents(); });
     on("[data-u]", "click", async b => { await S.set("users", b.dataset.u, { status: b.dataset.v }); gvStudents(); });
     on("#all", "click", async () => { await Promise.all(p.map(u => S.set("users", u.id, { status: "approved" }))); gvStudents(); });
   }
@@ -250,7 +265,7 @@
       if (a === "ph") return await X.parentView(b);
       if (a === "maytinh") return calcPage();
       if (a === "chang" && !user) return b ? await X.drill(b) : await X.path();
-      if (user && !user.teacher && !prof) return register();
+      if (user && !user.teacher && !prof) return await register();
       if (a === "bai") return await lesson(b);
       if (user && !user.teacher && !stu()) return await waiting();
       if (!user) return await home();
@@ -267,5 +282,5 @@
   }
   const X = window.Extra({ S, T, C, main, h, R, on, toast, go, dt, num, qHtml, paper, bindAns, lessonList, loginBtns, bindLogin, khoi, delBtn, ck, qr, user: () => user, prof: () => prof, stu });
   window.addEventListener("hashchange", route);
-  S.onUser(async u => { user = u; prof = null; try { if (u && !u.teacher) prof = await S.get("users", u.uid); } catch (e) { toast(err(e)); } ready = true; route(); });
+  S.onUser(async u => { user = u; prof = null; try { if (u && !u.teacher) prof = await S.get("users", u.uid); if (prof && !khoi()) { const c = (await classes()).find(c => c.name === prof.lop); if (c) setKhoi(c.grade); } } catch (e) { toast(err(e)); } ready = true; route(); });
 })();
