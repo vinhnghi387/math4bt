@@ -37,3 +37,4 @@ textarea{min-height:120px}textarea.tex{min-height:260px;font:14px/1.5 ui-monospa
 .map{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px}.map a{border:1px solid var(--line);border-radius:10px;padding:12px;text-decoration:none;color:var(--ink);background:#fff}.map span{display:block;font-size:.86rem}.map .ok{background:var(--okbg);border-color:var(--ok)}.map .mid{background:#fff4d6;border-color:#b98a12}.map .no{background:var(--badbg);border-color:var(--bad)}
 @media(max-width:640px){.hero.split{display:block}.hero svg{width:170px;display:block;margin:18px auto 0}.g3{grid-template-columns:1fr}.path li:nth-child(even){transform:translateX(20px)}}
 .hero .btn,.hero button{margin-bottom:8px}.jump button{padding:8px 10px}@media(max-width:640px){.jump{justify-content:flex-start;flex-wrap:wrap}}
+.draw{overflow-x:auto;text-align:center;padding:8px 4px}.draw svg{max-width:100%;height:auto;display:inline-block;margin:0}

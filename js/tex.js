@@ -47,7 +47,7 @@
         if (!q) throw new Error("không thấy \\choice, \\choiceTF hay \\shortans");
         s = s.trim();
         if (s[0] === "{") { const r = group(s, 0); s = r[0] + " " + s.slice(r[1]); } // dạng \cautn{...}
-        if (/tikzpicture|\\includegraphics|tabvar|tkzTab/.test(s + q.opts + sol)) warn.push("Câu " + n + ": có hình/bảng TeX, web không vẽ được. Xuất hình ra ảnh rồi thay bằng \\anh{đường dẫn ảnh}.");
+        if (/\\includegraphics|\\begin\{tabvar\}/.test(s + q.opts + sol)) warn.push("Câu " + n + ": web không vẽ được \\includegraphics và tabvar. Dùng \\anh{đường dẫn ảnh} hoặc tkz-tab.");
         q.text = s.trim(); k.sol = sol; qs.push(q); keys.push(k);
       } catch (e) { warn.push("Câu " + n + " bị bỏ qua: " + e.message); }
     });
@@ -78,9 +78,26 @@
     try { return g.katex.renderToString(t, { displayMode: d, throwOnError: false, macros: Object.assign({}, MACROS) }); }
     catch (e) { return "<code>" + esc(t) + "</code>"; }
   }
+  // Chỉ giữ các thẻ vẽ hình, bỏ mọi thứ có thể chạy mã
+  const OK = /^(svg|g|path|text|tspan|defs|clippath|use|line|rect|circle|ellipse|polygon|polyline|pattern|lineargradient|radialgradient|stop|marker|mask|title|symbol)$/i;
+  function safeSvg(b64) {
+    try {
+      const doc = new DOMParser().parseFromString(decodeURIComponent(escape(atob(b64))), "image/svg+xml"), root = doc.documentElement;
+      if (root.localName !== "svg") return "";
+      [root, ...root.querySelectorAll("*")].forEach(el => {
+        if (!OK.test(el.localName)) return el.remove();
+        [...el.attributes].forEach(a => { if (/^on/i.test(a.name) || (/href$/i.test(a.name) && a.value[0] !== "#") || /javascript:|url\((?!['"]?#)/i.test(a.value)) el.removeAttributeNode(a); });
+      });
+      root.setAttribute("class", "fig"); root.setAttribute("role", "img"); root.setAttribute("aria-label", "Hình vẽ");
+      root.style.overflow = "visible";
+      return '<div class="draw">' + new XMLSerializer().serializeToString(root) + "</div>";
+    } catch (e) { return ""; }
+  }
   function render(s) {
     s = String(s || ""); const keep = [], put = h => "\u0001" + (keep.push(h) - 1) + "\u0002";
-    s = s.replace(/\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g, () => put('<span class="nofig">[Hình vẽ: cần thay bằng ảnh]</span>'));
+    s = s.replace(/\\begin\{tikzpicture\}[\s\S]*?\\end\{tikzpicture\}/g, () => put('<span class="nofig">[Hình TikZ chưa vẽ]</span>'));
+    s = s.replace(/\\svg\{([A-Za-z0-9+\/=]+)\}/g, (_, b) => put(safeSvg(b)));
+    s = s.replace(/\\(?:begin|end)\{center\}/g, "");
     s = s.replace(/\\anh\{([^{}]+)\}/g, (_, u) => /^(https:\/\/|[\w.\-\/]+$)/.test(u.trim()) ? put('<img class="fig" loading="lazy" alt="Hình minh họa" src="' + esc(u.trim()) + '">') : "");
     s = s.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g, (_, a, b) => put(math(a || b, true)));
     s = s.replace(/\$((?:\\\$|[^$])+?)\$|\\\(([\s\S]+?)\\\)/g, (_, a, b) => put(math(a || b, false)));
