@@ -187,7 +187,16 @@
       return delBtn("#del", async () => { await S.del("exams", id); await S.del("content", id); await S.del("keys", id); go("#/gv/de"); });
     }
     const a = await S.list("exams");
-    main.innerHTML = `<div class="row sp"><h1>Đề và bài tập</h1><a class="btn pri" href="#/gv/de/moi">Thêm đề</a></div>${a.map(e => `<div class="card row sp"><div><h3>${h(e.title)}</h3><span class="mut">${e.count} câu, ${e.minutes ? e.minutes + " phút" : "không giới hạn giờ"}${e.published ? "" : ", đang ẩn"}${e.revealed ? "" : ", chưa công bố đáp án"}</span></div><div class="row"><a class="btn" href="#/gv/kq/${e.id}">Kết quả</a><a class="btn" href="#/gv/de/${e.id}">Sửa</a></div></div>`).join("") || "<p>Chưa có đề nào.</p>"}`;
+    main.innerHTML = `<div class="row sp"><h1>Đề và bài tập</h1><a class="btn pri" href="#/gv/de/moi">Thêm đề</a></div>${a.map(e => `<div class="card row sp"><div><h3>${h(e.title)}</h3><span class="mut">${e.count} câu, ${e.minutes ? e.minutes + " phút" : "không giới hạn giờ"}${e.published ? "" : ", đang ẩn"}${e.revealed ? "" : ", chưa công bố đáp án"}</span></div><div class="row"><a class="btn" href="#/gv/xem/${e.id}">Xem</a><a class="btn" href="#/gv/kq/${e.id}">Kết quả</a><a class="btn" href="#/gv/de/${e.id}">Sửa</a></div></div>`).join("") || "<p>Chưa có đề nào.</p>"}`;
+  }
+  async function gvView(id) {
+    const [e, c, k] = await Promise.all([S.get("exams", id), S.get("content", id), S.get("keys", id)]);
+    if (!e || !c || !k) return go("#/gv/de");
+    const draw = show => {
+      main.innerHTML = `<p><a href="#/gv/de">Tất cả đề</a></p><h1>${h(e.title)}</h1><div class="row" style="margin-bottom:14px"><button id="sh">${show ? "Ẩn đáp án (xem như học sinh)" : "Hiện đáp án và lời giải"}</button><a class="btn" href="#/gv/de/${h(id)}">Sửa đề</a></div>${show ? paper(c.questions, k.keys.map(x => x.a), k.keys) : paper(c.questions, {})}`;
+      on("#sh", "click", () => draw(!show));
+    };
+    draw(true);
   }
   async function gvResults(id) {
     const [e, c, k, s] = await Promise.all([S.get("exams", id), S.get("content", id), S.get("keys", id), S.list("submissions", [["examId", id]])]);
@@ -217,7 +226,7 @@
       if (a === "lam") return await take(b);
       if (a === "chang") return b ? await X.drill(b) : await X.path();
       if (a === "dd" && !user.teacher) return await X.checkIn(b, c);
-      if (a === "gv" && user.teacher) return await ({ hocsinh: gvStudents, baihoc: gvLessons, de: gvExams, kq: gvResults, hoidap: gvQa, chang: X.gvDrills, diemdanh: X.gvAttend, trangchu: X.gvSite, phuhuynh: X.parentLink }[b] || gvStudents)(c);
+      if (a === "gv" && user.teacher) return await ({ hocsinh: gvStudents, baihoc: gvLessons, de: gvExams, xem: gvView, kq: gvResults, hoidap: gvQa, chang: X.gvDrills, diemdanh: X.gvAttend, trangchu: X.gvSite, phuhuynh: X.parentLink }[b] || gvStudents)(c);
       if (!user.teacher && a === "thi") return await exams();
       if (!user.teacher && a === "hoi") return await ask();
       if (!user.teacher && a === "onlai") { main.innerHTML = `<h1>Ôn lại</h1><div id="rv"><p>Đang tải…</p></div>`; $("#rv").insertAdjacentHTML("beforebegin", `<div id="map"></div>`); await X.skillMap($("#map")); return await review($("#rv")); }
