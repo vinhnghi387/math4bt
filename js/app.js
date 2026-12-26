@@ -16,6 +16,7 @@
 
   function shell() {
     const L = !user ? [["#/", "Trang chủ"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề và bài tập"], ["#/gv/hoidap", "Hỏi đáp"], ["#/gv/chang", "Chặng"], ["#/gv/diemdanh", "Điểm danh"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/thi", "Thi online"], ["#/onlai", "Ôn lại"], ["#/hoi", "Hỏi " + C.goiLa]] : [];
+    L.push(["#/maytinh", "Máy tính"]);
     const cur = location.hash || "#/";
     $("#nav").innerHTML = L.map(([u, t]) => `<a href="${u}" class="${cur === u || (u !== "#/" && cur.startsWith(u)) ? "on" : ""}">${h(t)}</a>`).join("");
     $("#acct").innerHTML = user ? `<span>${h(prof ? prof.name : user.name)}</span><button id="lo">Thoát</button>` : "";
@@ -213,11 +214,24 @@
     on("form", "submit", async (f, e) => { e.preventDefault(); await S.set("qa", f.dataset.id, { reply: f.r.value.trim() }); toast("Đã trả lời."); });
   }
 
+  // ===== MÁY TÍNH CẦM TAY (giả lập Vinacal 680EX PLUS, mở trang ngoài) =====
+  const CALC = "https://vinacalapp.pages.dev/";
+  const calcLink = (cls, text) => `<a class="${cls}" data-calc href="${CALC}" target="_blank" rel="noopener">${text}</a>`;
+  function calcPage() {
+    main.innerHTML = `<div class="card" style="text-align:center"><div style="font-size:3rem">🧮</div><h1>Máy tính cầm tay</h1><p>Máy tính <b>Vinacal 680EX PLUS</b> giả lập. Máy mở trong cửa sổ nhỏ để em vừa bấm máy vừa xem đề.</p><p>${calcLink("btn pri", "Mở máy tính Vinacal")}</p></div><p class="mut">Khi làm bài, em bấm nút 🧮 Máy tính ở góc phải dưới màn hình. Trên điện thoại, máy mở thành một tab mới.</p>`;
+  }
+  document.body.insertAdjacentHTML("beforeend", calcLink("btn pri", "🧮 Máy tính").replace("<a ", '<a style="position:fixed;right:16px;bottom:16px;z-index:20;box-shadow:0 4px 14px rgba(0,0,0,.25)" '));
+  document.addEventListener("click", e => {
+    const a = e.target.closest("[data-calc]"); if (!a || window.innerWidth <= 640) return;
+    const w = window.open(CALC, "vinacal", "width=420,height=780,left=" + Math.max(0, screen.availWidth - 440) + ",top=40");
+    if (w) { e.preventDefault(); try { w.opener = null; } catch (x) {} w.focus(); }
+  });
   async function route() {
     if (!ready) return; const my = ++seq; clearInterval(tick); shell(); scrollTo(0, 0);
     const [, a, b, c] = (location.hash || "#/").split("/");
     try {
       if (a === "ph") return await X.parentView(b);
+      if (a === "maytinh") return calcPage();
       if (a === "chang" && b && !user) return await X.drill(b);
       if (user && !user.teacher && !prof) return register();
       if (a === "bai") return await lesson(b);
