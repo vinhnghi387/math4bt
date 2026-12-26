@@ -39,6 +39,22 @@ window.Extra = function (A) {
   const PASS = 0.8;
   const pct = (d, P) => (P.wrong || {})[d.id] ? (d.questions.length - P.wrong[d.id].length) / d.questions.length : null;
   let pick = {};
+  // Ô "Ôn bài": trộn câu của tất cả chặng trong cùng một bài, tối đa 10 câu
+  const reviewId = (g, t, s) => "on~" + encodeURIComponent(JSON.stringify([g, t, s]));
+  function reviewDrill(D, id) {
+    let key; try { key = JSON.parse(decodeURIComponent(id.slice(3))); } catch (e) { return; }
+    const [g, t, x] = key, all = D.filter(d => gr(d) === g && tp(d) === t && sec(d) === x).flatMap(d => d.questions.map((q, i) => [q, d.keys[i]]));
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; }
+    const some = all.slice(0, 10);
+    return some.length ? { title: "Ôn bài: " + x, questions: some.map(p => p[0]), keys: some.map(p => p[1]) } : null;
+  }
+  // Đường chấm nối các ô
+  function trail(ol) {
+    const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg"), path = document.createElementNS(NS, "path");
+    svg.setAttribute("class", "trail"); svg.setAttribute("aria-hidden", "true"); svg.append(path); ol.prepend(svg);
+    const draw = () => { const o = ol.getBoundingClientRect(); path.setAttribute("d", [...ol.querySelectorAll("i")].map((el, n) => { const r = el.getBoundingClientRect(); return (n ? "L" : "M") + (r.left + r.width / 2 - o.left) + " " + (r.top + r.height / 2 - o.top); }).join(" ")); };
+    draw(); if (window.ResizeObserver) new ResizeObserver(draw).observe(ol);
+  }
   async function path() {
     const [all, P] = await Promise.all([drills(), progress()]);
     const D = A.stu() ? all.filter(d => gr(d) === A.khoi()) : all;
@@ -57,6 +73,11 @@ window.Extra = function (A) {
         return `<li class="${done ? "done" : now ? "now" : ""}${d.advanced ? " adv" : ""} s${i % 4}"><a href="#/chang/${d.id}"><i>${now ? `<em>Học ô này nhé!</em>` : ""}<span>${done ? "★" : i + 1}</span></i><div><b>${h(d.title)}</b><small>${d.questions.length} câu${p === null ? "" : " · " + Math.round(p * 100) + "%"}${boss && !d.published ? " · đang ẩn" : ""}</small></div></a>${boss ? `<a class="edit" href="#/gv/chang/${d.id}">✎ Sửa</a>` : ""}</li>`;
       };
       const all = G.length, pc = all ? Math.round(count(G) / all * 100) : 0;
+      const review = (x, a) => {
+        if (a.reduce((n, d) => n + d.questions.length, 0) < 2) return "";
+        const id = reviewId(g, t, x);
+        return `<li class="rev${P.done[id] ? " done" : ""} s${a.length % 4}"><a href="#/chang/${id}"><i><span>↻</span></i><div><b>Ôn bài</b><small>Trộn câu cả bài</small></div></a></li>`;
+      };
       main.innerHTML = `<div class="road"><header class="rhead"><a class="back" href="${home}" aria-label="Quay lại">←</a><div><h1><img src="img/icon.png" alt="">Luyện Toán BT</h1><p>Toán ${h(g)} · ${count(basic)}/${basic.length} ô${adv.length ? ` · nâng cao ${count(adv)}/${adv.length}` : ""}</p></div><span class="pc">⚡ ${pc}%</span></header>
 ${A.stu() ? `<p class="gamebar"><span>🔥 ${streak(game(P))} ngày</span><span>${game(P).xp} XP</span></p>` : ""}
 ${boss ? `<p class="row"><a class="btn pri" href="#/gv/chang/moi">+ Thêm chặng</a><span class="mut">Bấm ô tròn để chơi thử, bấm ✎ Sửa để sửa.</span></p>` : ""}
@@ -64,8 +85,10 @@ ${boss ? `<p class="row"><a class="btn pri" href="#/gv/chang/moi">+ Thêm chặn
 <div class="topics">${topics.map((x, n) => { const a = G.filter(d => tp(d) === x); return `<button data-t="${n}" class="${x === t ? "on" : ""}"><small>CHỦ ĐỀ ${n + 1}</small><b>${h(x)}</b><u><s style="width:${count(a) / a.length * 100}%"></s></u></button>`; }).join("")}</div>
 ${A.user() ? "" : `<div class="card">Em đang <b>học thử</b>. Muốn học hết các ô? Đã là học sinh của ${h(C.goiLa)} thì <a href="#/">đăng nhập</a>.</div>`}
 <p class="mut">Em vào ô nào cũng được. Mới bắt đầu thì đi theo con đường: ô <b style="color:#c62828">đỏ</b> là ô nên học tiếp, ô đạt từ 80% sáng <b style="color:#b98a00">vàng</b>, ô hình thoi là nâng cao.</p>
-${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class="ribbon${n % 2 ? " alt" : ""}"><small>${h(x === "Khởi động" ? "KHỞI ĐỘNG" : "BÀI HỌC")} · ${count(a)}/${a.length}</small><b>${h(x)}</b></div><ol>${a.map(node).join("")}</ol>`; }).join("") || `<p class="card">Chưa có chặng nào cho Toán ${h(g)}.</p>`}
-<svg class="note" viewBox="0 0 200 170" aria-hidden="true"><path d="M20 105H185M55 155V15" stroke="#8b919c" stroke-width="2" fill="none"/><path d="M38 150C50 20 75 30 100 75S140 150 172 22" stroke="#c62828" stroke-width="4" fill="none"/><circle cx="66" cy="49" r="6" fill="#f6c343"/><circle cx="130" cy="116" r="6" fill="#f6c343"/><text x="74" y="38">CĐ</text><text x="136" y="136">CT</text></svg></div>`;
+${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class="ribbon${n % 2 ? " alt" : ""}"><small>${x === "Khởi động" ? "KHỞI ĐỘNG" : "BÀI " + secs.slice(0, n + 1).filter(y => y !== "Khởi động").length} · ${count(a.filter(d => !d.advanced))}/${a.filter(d => !d.advanced).length}${a.some(d => d.advanced) ? ` · nâng cao ${count(a.filter(d => d.advanced))}/${a.filter(d => d.advanced).length}` : ""}</small><b>${h(x)}</b></div><ol>${a.map(node).join("")}${review(x, a)}</ol>`; }).join("") || `<p class="card">Chưa có chặng nào cho Toán ${h(g)}.</p>`}
+<svg class="note" viewBox="0 0 200 170" aria-hidden="true"><path d="M20 105H185M55 155V15" stroke="#8b919c" stroke-width="2" fill="none"/><path d="M38 150C50 20 75 30 100 75S140 150 172 22" stroke="#c62828" stroke-width="4" fill="none"/><circle cx="66" cy="49" r="6" fill="#f6c343"/><circle cx="130" cy="116" r="6" fill="#f6c343"/><text x="74" y="38">CĐ</text><text x="136" y="136">CT</text></svg>
+<svg class="note right" viewBox="0 0 200 170" aria-hidden="true"><g fill="#f6dada" stroke="#c62828" stroke-width="2"><path d="M20 150V90h27v60zM47 150V55h27v95zM74 150V25h27v125zM101 150V40h27v110zM128 150V80h27v70zM155 150V118h27v32z"/></g><path d="M33 90L60 55L87 25L114 40L141 80L168 118" stroke="#14224a" stroke-width="3" fill="none"/></svg></div>`;
+      main.querySelectorAll(".road ol").forEach(trail);
       on("[data-g]", "click", b => { pick = { g: b.dataset.g }; draw(); });
       on("[data-t]", "click", b => { pick = { g, t: topics[+b.dataset.t] }; draw(); });
     };
@@ -80,7 +103,7 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
   const beep = ok => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); (ok ? [660, 880] : [240, 180]).forEach((f, i) => { const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .12; o.frequency.value = f; v.gain.setValueAtTime(.12, t); v.gain.exponentialRampToValueAtTime(.001, t + .18); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .2); }); } catch (e) {} };
 
   async function drill(id) {
-    const [D, P] = await Promise.all([drills(), progress()]); const d = D.find(x => x.id === id);
+    const [D, P] = await Promise.all([drills(), progress()]); const rev = id.startsWith("on~"), d = rev ? reviewDrill(D, id) : D.find(x => x.id === id);
     if (!d) return go("#/chang");
     const total = d.questions.length, queue = d.questions.map((_, i) => i), missed = new Set();
     let solved = 0, combo = 0, xp = 0, ans = {};
@@ -124,7 +147,7 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
       let G = game(P);
       if (A.stu()) {
         G = { xp: G.xp + xp, streak: G.day === day(0) ? G.streak : streak(G) + 1, day: day(0) };
-        try { await S.set("progress", A.user().uid, { done: Object.assign({}, P.done, pass || P.done[id] ? { [id]: true } : {}, { _game: G }), wrong: Object.assign({}, P.wrong, { [id]: [...missed] }) }); }
+        try { await S.set("progress", A.user().uid, { done: Object.assign({}, P.done, pass || P.done[id] ? { [id]: true } : {}, { _game: G }), wrong: Object.assign({}, P.wrong, rev ? {} : { [id]: [...missed] }) }); }
         catch (e) { toast("Chưa lưu được kết quả, em kiểm tra mạng nhé."); }
       }
       stage.innerHTML = `<div class="end"><div class="big">${pass ? "🏆" : "💪"}</div><h1>${pass ? "Qua chặng rồi!" : "Hoàn thành!"}</h1>
