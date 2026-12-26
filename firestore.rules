@@ -1,0 +1,113 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // SỬA EMAIL DƯỚI ĐÂY cho trùng với js/config.js (viết thường)
+    function teacher() {
+      return request.auth != null && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'vinhnghi387@gmail.com';
+    }
+    function me() { return request.auth.uid; }
+    function doc_(c, id) { return get(/databases/$(database)/documents/$(c)/$(id)).data; }
+    function approved() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(me()))
+        && doc_('users', me()).status == 'approved';
+    }
+    function isOpen(e) {
+      return e.published == true && request.time.toMillis() >= e.openAt
+        && (e.closeAt == 0 || request.time.toMillis() <= e.closeAt);
+    }
+    function mySub(eid) { return doc_('submissions', eid + '_' + me()); }
+
+    match /users/{uid} {
+      allow read, write: if teacher();
+      allow get: if request.auth != null && me() == uid;
+      allow create: if request.auth != null && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'lop', 'email', 'status', 'createdAt'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.name is string && request.resource.data.name.size() < 100
+        && request.resource.data.lop is string && request.resource.data.lop.size() < 100
+        && request.resource.data.createdAt == request.time;
+    }
+    match /lessons/{id} {
+      allow read, write: if teacher();
+      allow read: if resource.data.published == true && resource.data.public == true;
+      allow read: if resource.data.published == true && approved();
+    }
+    match /exams/{id} {
+      allow read, write: if teacher();
+      allow read: if resource.data.published == true && approved();
+    }
+    // Câu hỏi: chỉ đọc được sau khi đã bấm "Bắt đầu"
+    match /content/{eid} {
+      allow read, write: if teacher();
+      allow get: if approved() && doc_('exams', eid).published == true
+        && exists(/databases/$(database)/documents/submissions/$(eid + '_' + me()));
+    }
+    // Đáp án: chỉ đọc được sau khi đã nộp và đã công bố
+    match /keys/{eid} {
+      allow read, write: if teacher();
+      allow get: if approved() && mySub(eid).status == 'done' && doc_('exams', eid).revealed == true;
+    }
+    match /submissions/{sid} {
+      allow read, delete: if teacher();
+      allow get: if request.auth != null && sid.matches('.*_' + me());
+      allow list: if request.auth != null && resource.data.uid == me();
+      allow create: if approved()
+        && request.resource.data.keys().hasOnly(['uid', 'examId', 'name', 'lop', 'status', 'startedAt', 'answers'])
+        && request.resource.data.uid == me()
+        && sid == request.resource.data.examId + '_' + me()
+        && request.resource.data.name == doc_('users', me()).name
+        && request.resource.data.lop == doc_('users', me()).lop
+        && request.resource.data.status == 'doing'
+        && request.resource.data.startedAt == request.time
+        && isOpen(doc_('exams', request.resource.data.examId));
+      // Nộp đúng một lần, trong thời gian làm bài (cộng 2 phút phòng mạng chậm)
+      allow update: if approved() && resource.data.uid == me() && resource.data.status == 'doing'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'answers', 'submittedAt'])
+        && request.resource.data.status == 'done'
+        && request.resource.data.submittedAt == request.time
+        && (doc_('exams', resource.data.examId).minutes == 0
+          || request.time.toMillis() <= resource.data.startedAt.toMillis()
+             + (doc_('exams', resource.data.examId).minutes + 2) * 60000);
+    }
+    match /site/{id} { allow read: if true; allow write: if teacher(); }
+    match /drills/{id} {
+      allow read, write: if teacher();
+      allow read: if resource.data.published == true && resource.data.public == true;
+      allow read: if resource.data.published == true && approved();
+    }
+    match /progress/{uid} {
+      allow read, delete: if teacher();
+      allow get: if request.auth != null && me() == uid;
+      allow create, update: if approved() && me() == uid
+        && request.resource.data.keys().hasOnly(['done', 'wrong']);
+    }
+    // Điểm danh: mã nằm ở secrets, học sinh không đọc được, chỉ quét QR mới có
+    match /sessions/{id} { allow read, write: if teacher(); }
+    match /secrets/{id} { allow read, write: if teacher(); }
+    match /att/{id} {
+      allow read, write: if teacher();
+      allow get: if request.auth != null && id.matches('.*_' + me());
+      allow create: if approved()
+        && request.resource.data.keys().hasOnly(['sid', 'uid', 'name', 'code', 'at'])
+        && request.resource.data.uid == me()
+        && id == request.resource.data.sid + '_' + me()
+        && request.resource.data.name == doc_('users', me()).name
+        && request.resource.data.at == request.time
+        && doc_('sessions', request.resource.data.sid).open == true
+        && request.resource.data.code == doc_('secrets', request.resource.data.sid).code;
+    }
+    // Phụ huynh: mở được khi có đúng link, không liệt kê được
+    match /parents/{token} { allow get: if true; allow write, list: if teacher(); }
+    match /qa/{id} {
+      allow read, write: if teacher();
+      allow read: if request.auth != null && resource.data.uid == me();
+      allow create: if approved() && request.resource.data.uid == me()
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'about', 'text', 'reply', 'createdAt'])
+        && request.resource.data.reply == '' && request.resource.data.text.size() < 2000
+        && request.resource.data.createdAt == request.time;
+    }
+  }
+}
