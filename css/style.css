@@ -50,3 +50,23 @@ textarea{min-height:120px}textarea.tex{min-height:260px;font:14px/1.5 ui-monospa
 .road li.adv i{width:58px;height:58px;border-radius:10px;transform:rotate(45deg)}.road li.adv i span{transform:rotate(-45deg)}
 .road em{position:absolute;bottom:calc(100% - 8px);left:50%;transform:translateX(-50%) rotate(-4deg);white-space:nowrap;background:#fff;color:#101b55;border:2px solid #101b55;border-radius:10px;padding:2px 10px;font-weight:700;font-size:.85rem;line-height:1.5;font-style:normal;z-index:2}
 @media(max-width:640px){.road li.s1{--x:14px}.road li.s2{--x:18px}.road li.s3{--x:8px}.road li a{grid-template-columns:1fr 72px 1fr;gap:6px}.road i{width:64px;height:60px}.road li div{font-size:.85rem;padding:6px 8px}}
+
+.gamebar{display:flex;gap:10px;margin:6px 0}.gamebar span{background:#fff;border:2px solid var(--line);border-radius:14px;padding:4px 14px;font-weight:700}
+.duo{position:fixed;inset:0;z-index:30;background:#fff;display:flex;flex-direction:column;outline:none}
+.duo header{display:flex;gap:12px;align-items:center;width:100%;max-width:700px;margin:0 auto;padding:12px 16px}.duo header a{font-size:1.4rem;text-decoration:none}.duo .x{border:0;color:var(--mut);font-size:1.2rem;padding:4px 8px}
+.duo .prog{flex:1;height:16px;background:#e5e9ee;border-radius:9px;overflow:hidden}.duo .prog i{display:block;height:100%;width:0;background:#58b82c;border-radius:9px;transition:width .4s}.duo .hearts{color:#e5383b;font-size:1.15rem;white-space:nowrap}
+.duo .stage{flex:1;overflow-y:auto;width:100%;max-width:700px;margin:0 auto;padding:4px 16px 16px}.duo .kind{font-weight:700;font-size:1.3rem;margin:4px 0 12px}
+.duo .q{border:0;padding:0}.duo .q>.row{display:none}.duo .opt{border:2px solid var(--line);border-bottom-width:5px;border-radius:14px;padding:14px;margin-top:12px}.duo .opt:has(input:checked){border-color:#1899d6;background:#e5f5fd}.duo .opt.right,.duo .opt.right:has(input:checked){border-color:#58b82c;background:#e3f6d8}.duo .opt.wrong:has(input:checked){border-color:#e5383b;background:#fde8e8}
+.duo footer{border-top:2px solid var(--line);padding:12px 16px 16px;text-align:center}.duo footer>*{max-width:668px;margin-left:auto;margin-right:auto}.duo footer p{margin-top:0;margin-bottom:10px}.duo footer>a{display:block;margin-top:10px}
+.duo .go{display:block;width:100%;background:#58b82c;border:0;border-bottom:5px solid #3f8a1c;border-radius:14px;color:#fff;font-weight:700;min-height:52px}.duo .go:disabled{background:#e5e9ee;border-bottom-color:#cfd5dc;color:#8a93a0;opacity:1}
+.duo footer.good{background:#e3f6d8;color:#2f6d12}.duo footer.bad{background:#fde8e8;color:#a51d20}.duo footer.bad .go{background:#e5383b;border-bottom-color:#a51d20}
+.duo .end{text-align:center;padding-top:6vh}.duo .big{font-size:5rem;line-height:1.2}.duo .stats{display:flex;gap:12px;justify-content:center;margin:18px 0}.duo .stats div{border:2px solid #f6b91a;border-radius:14px;padding:8px 18px}.duo .stats small{display:block;font-weight:700;color:var(--mut)}.duo .stats b{font-size:1.5rem}
+
+body:has(.road){background:#f7efe9 radial-gradient(#e3d5ca 1.5px,transparent 1.5px) 0 0/28px 28px}
+.rhead{display:flex;gap:14px;align-items:center;margin-bottom:12px;color:#14224a}.rhead h1{display:flex;gap:8px;align-items:center;margin:0;font-size:1.7rem}.rhead h1 img{width:40px;height:40px}.rhead p{margin:0}.rhead>div{flex:1;min-width:0}
+.back,.pc{background:#fff;border:2px solid #eaded6;border-bottom-width:5px;border-radius:30px;text-decoration:none;font-weight:700;white-space:nowrap}.back{width:50px;height:52px;display:grid;place-items:center;color:#14224a;font-size:1.3rem}.pc{padding:8px 18px;color:#c62828}
+.road .tabs button{border:2px solid #eaded6;border-bottom-width:5px;border-radius:16px;font-weight:700;padding:8px 22px;color:#14224a}.road .tabs button.on{background:#14224a;border-color:#0b1433;color:#fff}
+.road .topics button{border-color:#eaded6;border-bottom-width:5px;color:#14224a}.road .topics button.on{background:#c62828;border-color:#8e1b1b;color:#fff}
+.road .ribbon,.road .ribbon::after{background:#c62828}.road .ribbon.alt,.road .ribbon.alt::after{background:#14224a}.road .ribbon small{color:#ffe29a}
+.road li.now i{background:#c62828;box-shadow:0 8px 0 #8e1b1b}.road li.now div{border-color:#c62828}.road em{color:#14224a;border-color:#14224a}
+.note{display:none}@media(min-width:1150px){.note{display:block;position:fixed;left:max(20px,calc(50vw - 610px));bottom:30px;width:240px;background:#fffdf8;padding:16px;box-shadow:0 8px 24px rgba(0,0,0,.12);transform:rotate(-4deg);font:italic 14px serif}}
