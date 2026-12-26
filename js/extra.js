@@ -46,7 +46,7 @@ window.Extra = function (A) {
     const grades = A.stu() ? [A.khoi()] : ["12", "11", "10"];
     const draw = () => {
       const g = grades.includes(pick.g) ? pick.g : next ? gr(next) : grades[0];
-      const home = A.user() && A.user().teacher ? "#/gv/chang" : "#/";
+      const boss = !!(A.user() && A.user().teacher), home = boss ? "#/gv/hocsinh" : "#/";
       const G = D.filter(d => gr(d) === g), topics = [...new Set(G.map(tp))];
       const t = topics.includes(pick.t) ? pick.t : next && gr(next) === g ? tp(next) : topics[0];
       const L = G.filter(d => tp(d) === t), secs = [...new Set(L.map(sec))];
@@ -54,11 +54,12 @@ window.Extra = function (A) {
       const basic = G.filter(d => !d.advanced), adv = G.filter(d => d.advanced);
       const node = (d, i) => {
         const done = P.done[d.id], now = next && d.id === next.id, p = pct(d, P);
-        return `<li class="${done ? "done" : now ? "now" : ""}${d.advanced ? " adv" : ""} s${i % 4}"><a href="#/chang/${d.id}"><i>${now ? `<em>Học ô này nhé!</em>` : ""}<span>${done ? "★" : i + 1}</span></i><div><b>${h(d.title)}</b><small>${d.questions.length} câu${p === null ? "" : " · " + Math.round(p * 100) + "%"}</small></div></a></li>`;
+        return `<li class="${done ? "done" : now ? "now" : ""}${d.advanced ? " adv" : ""} s${i % 4}"><a href="#/chang/${d.id}"><i>${now ? `<em>Học ô này nhé!</em>` : ""}<span>${done ? "★" : i + 1}</span></i><div><b>${h(d.title)}</b><small>${d.questions.length} câu${p === null ? "" : " · " + Math.round(p * 100) + "%"}${boss && !d.published ? " · đang ẩn" : ""}</small></div></a>${boss ? `<a class="edit" href="#/gv/chang/${d.id}">✎ Sửa</a>` : ""}</li>`;
       };
       const all = G.length, pc = all ? Math.round(count(G) / all * 100) : 0;
       main.innerHTML = `<div class="road"><header class="rhead"><a class="back" href="${home}" aria-label="Quay lại">←</a><div><h1><img src="img/icon.png" alt="">Luyện Toán BT</h1><p>Toán ${h(g)} · ${count(basic)}/${basic.length} ô${adv.length ? ` · nâng cao ${count(adv)}/${adv.length}` : ""}</p></div><span class="pc">⚡ ${pc}%</span></header>
 ${A.stu() ? `<p class="gamebar"><span>🔥 ${streak(game(P))} ngày</span><span>${game(P).xp} XP</span></p>` : ""}
+${boss ? `<p class="row"><a class="btn pri" href="#/gv/chang/moi">+ Thêm chặng</a><span class="mut">Bấm ô tròn để chơi thử, bấm ✎ Sửa để sửa.</span></p>` : ""}
 <div class="tabs">${grades.map(x => `<button data-g="${h(x)}" class="${x === g ? "on" : ""}">Toán ${h(x)}</button>`).join("")}</div>
 <div class="topics">${topics.map((x, n) => { const a = G.filter(d => tp(d) === x); return `<button data-t="${n}" class="${x === t ? "on" : ""}"><small>CHỦ ĐỀ ${n + 1}</small><b>${h(x)}</b><u><s style="width:${count(a) / a.length * 100}%"></s></u></button>`; }).join("")}</div>
 ${A.user() ? "" : `<div class="card">Em đang <b>học thử</b>. Muốn học hết các ô? Đã là học sinh của ${h(C.goiLa)} thì <a href="#/">đăng nhập</a>.</div>`}
@@ -70,7 +71,7 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
     };
     draw();
   }
-  // ===== CHƠI MỘT CHẶNG: mỗi lần một câu, có tim, điểm XP và chuỗi ngày =====
+  // ===== CHƠI MỘT CHẶNG: mỗi lần một câu, có điểm XP và chuỗi ngày =====
   // XP và chuỗi ngày nằm trong done._game, nên không phải sửa luật Firestore
   const day = back => new Date(Date.now() - back * 864e5).toLocaleDateString("sv-SE");
   const game = P => (P.done || {})._game || { xp: 0, streak: 0, day: "" };
@@ -82,10 +83,10 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
     const [D, P] = await Promise.all([drills(), progress()]); const d = D.find(x => x.id === id);
     if (!d) return go("#/chang");
     const total = d.questions.length, queue = d.questions.map((_, i) => i), missed = new Set();
-    let hearts = 5, solved = 0, combo = 0, xp = 0, ans = {};
-    main.innerHTML = `<div class="duo" tabindex="-1"><header><button class="x" aria-label="Thoát">✕</button><div class="prog"><i></i></div><a data-calc href="https://vinacalapp.pages.dev/" target="_blank" rel="noopener" aria-label="Máy tính">🧮</a><b class="hearts"></b></header><div class="stage"></div><footer></footer></div>`;
+    let solved = 0, combo = 0, xp = 0, ans = {};
+    main.innerHTML = `<div class="duo" tabindex="-1"><header><button class="x" aria-label="Thoát">✕</button><div class="prog"><i></i></div><b class="count"></b></header><div class="stage"></div><footer></footer><a class="calc" data-calc href="https://vinacalapp.pages.dev/" target="_blank" rel="noopener">🧮 Máy tính</a></div>`;
     const box = main.querySelector(".duo"), stage = box.querySelector(".stage"), foot = box.querySelector("footer");
-    const top = () => { box.querySelector(".prog i").style.width = solved / total * 100 + "%"; box.querySelector(".hearts").textContent = "♥ " + hearts; };
+    const top = () => { box.querySelector(".prog i").style.width = solved / total * 100 + "%"; box.querySelector(".count").textContent = Math.min(solved + 1, total) + "/" + total; };
     box.querySelector(".x").onclick = e => { const b = e.currentTarget; if (b.dataset.sure) return go("#/chang"); b.dataset.sure = 1; b.textContent = "Thoát?"; setTimeout(() => { delete b.dataset.sure; b.textContent = "✕"; }, 2500); };
     box.onkeydown = e => { if (e.key !== "Enter" || e.target.closest("button, a")) return; e.preventDefault(); const b = foot.querySelector(".go"); if (b && !b.disabled) b.click(); };
     const full = () => { const q = d.questions[queue[0]], a = ans[0]; return q.type === "ds" ? Array.isArray(a) && a.length === 4 && a.every(x => x != null) : a != null && a !== ""; };
@@ -93,27 +94,29 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
     function ask() {
       ans = {}; top();
       const n = queue[0], q = d.questions[n];
-      stage.innerHTML = `<p class="kind">${missed.has(n) ? "Làm lại câu đã sai" : { tn: "Chọn đáp án đúng", ds: "Mỗi ý đúng hay sai?", tln: "Điền đáp số" }[q.type]}</p>${qHtml(q, 0, undefined)}`;
-      foot.className = ""; foot.innerHTML = `<button class="go" disabled>KIỂM TRA</button>`;
+      const kind = { tn: "Trắc nghiệm", ds: "Đúng sai", tln: "Trả lời ngắn" }[q.type];
+      stage.innerHTML = `<p class="kind">${h(d.title)}</p>${qHtml(q, 0, undefined)}`;
+      stage.querySelector(".q h3").textContent = "Câu " + (n + 1);
+      stage.querySelector(".q h3").insertAdjacentHTML("afterend", `<span class="tag">${kind}${missed.has(n) ? " · làm lại" : ""}</span>`);
+      foot.className = ""; foot.innerHTML = `<div class="acts"><button class="see">Xem đáp án</button><button class="go" disabled>Kiểm tra</button></div>`;
+      foot.querySelector(".see").onclick = () => check(true);
       bindAns(ans, () => foot.querySelector(".go").disabled = !full());
-      foot.querySelector(".go").onclick = check;
+      foot.querySelector(".go").onclick = () => check(false);
       stage.scrollTop = 0; (stage.querySelector("input:not([type=radio])") || box).focus();
     }
-    function check() {
-      const n = queue[0], q = d.questions[n], k = d.keys[n], ok = T.grade([q], [k], ans).per[0].ok;
+    // peek: em bấm "Xem đáp án", câu đó tính là chưa đúng ngay và sẽ quay lại
+    function check(peek) {
+      const n = queue[0], q = d.questions[n], k = d.keys[n], ok = !peek && T.grade([q], [k], ans).per[0].ok;
       if (ok) { queue.shift(); solved++; combo++; xp += missed.has(n) ? 5 : 10; }
-      else { queue.push(queue.shift()); missed.add(n); hearts--; combo = 0; }
-      beep(ok); top();
-      stage.innerHTML = qHtml(q, 0, ans[0], k);
+      else { queue.push(queue.shift()); missed.add(n); combo = 0; }
+      if (!peek) beep(ok);
+      top(); box.querySelector(".count").textContent = Math.min(solved + (ok ? 0 : 1), total) + "/" + total;
+      stage.innerHTML = `<p class="kind">${h(d.title)}</p>${qHtml(q, 0, peek ? undefined : ans[0], k)}`;
+      stage.querySelector(".q h3").textContent = "Câu " + (n + 1);
       foot.className = ok ? "good" : "bad";
-      foot.innerHTML = `<p aria-live="polite"><b>${ok ? (combo >= 3 ? `Tuyệt vời! ${combo} câu đúng liên tiếp` : "Chính xác!") : "Chưa đúng, xem lời giải rồi câu này sẽ quay lại nhé."}</b></p><button class="go">TIẾP TỤC</button>`;
-      foot.querySelector(".go").onclick = () => !hearts ? lose() : queue.length ? ask() : win();
+      foot.innerHTML = `<p aria-live="polite"><b>${ok ? (combo >= 3 ? `Tuyệt vời! ${combo} câu đúng liên tiếp` : "Chính xác!") : peek ? "Xem kĩ lời giải nhé, câu này sẽ quay lại." : "Chưa đúng, xem lời giải rồi câu này sẽ quay lại nhé."}</b></p><div class="acts"><button class="go">Tiếp tục</button></div>`;
+      foot.querySelector(".go").onclick = () => queue.length ? ask() : win();
       foot.querySelector(".go").focus();
-    }
-    function lose() {
-      stage.innerHTML = `<div class="end"><div class="big">💔</div><h1>Hết tim rồi</h1><p>Em đã đúng ${solved}/${total} câu. Xem lại bài rồi thử lần nữa nhé.</p></div>`;
-      foot.className = ""; foot.innerHTML = `<button class="go">LÀM LẠI</button><a href="#/chang">Về chặng luyện</a>`;
-      foot.querySelector(".go").onclick = () => drill(id);
     }
     async function win() {
       const first = total - missed.size, pass = first >= PASS * total; if (!missed.size) xp += 10;
@@ -126,7 +129,7 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
       stage.innerHTML = `<div class="end"><div class="big">${pass ? "🏆" : "💪"}</div><h1>${pass ? "Qua chặng rồi!" : "Hoàn thành!"}</h1>
 <div class="stats"><div><small>ĐIỂM XP</small><b>+${xp}</b></div><div><small>ĐÚNG NGAY</small><b>${Math.round(first / total * 100)}%</b></div>${A.stu() ? `<div><small>CHUỖI NGÀY</small><b>🔥 ${G.streak}</b></div>` : ""}</div>
 ${pass ? "" : `<p>Cần đúng ngay từ 80% số câu để ô sáng vàng.</p>`}${A.stu() ? "" : `<p class="mut">Chơi thử: kết quả không được lưu.</p>`}</div>`;
-      foot.className = ""; foot.innerHTML = `<button class="go">${pass ? "ĐI TIẾP" : "LÀM LẠI"}</button>${pass ? "" : `<a href="#/chang">Về chặng luyện</a>`}`;
+      foot.className = ""; foot.innerHTML = `<div class="acts"><button class="go">${pass ? "Đi tiếp" : "Làm lại"}</button>${pass ? "" : `<a href="#/chang">Về chặng luyện</a>`}</div>`;
       foot.querySelector(".go").onclick = () => pass ? go("#/chang") : drill(id);
       beep(true);
     }
@@ -140,8 +143,7 @@ ${pass ? "" : `<p>Cần đúng ngay từ 80% số câu để ô sáng vàng.</p>
       const $pv = p => main.querySelector("#pv").innerHTML = p.warn.map(w => `<p class="card">${h(w)}</p>`).join("");
       return delBtn("#del", async () => { await S.del("drills", id); go("#/gv/chang"); });
     }
-    const D = await drills();
-    main.innerHTML = `<div class="row sp"><h1>Chặng luyện</h1><span class="row"><a class="btn" href="#/chang">Xem như học sinh</a><a class="btn pri" href="#/gv/chang/moi">Thêm chặng</a></span></div>${D.map(d => `<a class="card row sp plain" href="#/gv/chang/${d.id}"><b>${h(d.order)}. ${h(d.title)}</b><span class="mut">Toán ${h(gr(d))} · ${h(tp(d))} · ${d.questions.length} câu</span></a>`).join("") || "<p>Chưa có chặng nào.</p>"}`;
+    return path();
   }
 
   // ===== BẢN ĐỒ NĂNG LỰC =====
