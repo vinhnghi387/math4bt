@@ -79,7 +79,7 @@ window.Extra = function (A) {
         return `<li class="rev${P.done[id] ? " done" : ""} s${a.length % 4}"><a href="#/chang/${id}"><i><span>↻</span></i><div><b>Ôn bài</b><small>Trộn câu cả bài</small></div></a></li>`;
       };
       main.innerHTML = `<div class="road"><header class="rhead"><a class="back" href="${home}" aria-label="Quay lại">←</a><div><h1><img src="img/icon.png" alt="">Luyện Toán BT</h1><p>Toán ${h(g)} · ${count(basic)}/${basic.length} ô${adv.length ? ` · nâng cao ${count(adv)}/${adv.length}` : ""}</p></div><span class="pc">⚡ ${pc}%</span></header>
-${A.stu() ? `<p class="gamebar"><span>🔥 ${streak(game(P))} ngày</span><span>${game(P).xp} XP</span></p>` : ""}
+${A.stu() ? `<p class="gamebar"><span>🔥 ${streak(game(P))} ngày</span><span>${game(P).xp} XP</span></p>` : ""}${A.user() && (boss || A.stu()) ? `<p><a class="btn" href="#/xephang">🏆 Xếp hạng</a></p>` : ""}
 ${boss ? `<p class="row"><a class="btn pri" href="#/gv/chang/moi">+ Thêm chặng</a><span class="mut">Bấm ô tròn để chơi thử, bấm ✎ Sửa để sửa.</span></p>` : ""}
 <div class="tabs">${grades.map(x => `<button data-g="${h(x)}" class="${x === g ? "on" : ""}">Toán ${h(x)}</button>`).join("")}</div>
 <div class="topics">${topics.map((x, n) => { const a = G.filter(d => tp(d) === x); return `<button data-t="${n}" class="${x === t ? "on" : ""}"><small>CHỦ ĐỀ ${n + 1}</small><b>${h(x)}</b><u><s style="width:${count(a) / a.length * 100}%"></s></u></button>`; }).join("")}</div>
@@ -146,9 +146,13 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
       const first = total - missed.size, pass = first >= PASS * total; if (!missed.size) xp += 10;
       let G = game(P);
       if (A.stu()) {
-        G = { xp: G.xp + xp, streak: G.day === day(0) ? G.streak : streak(G) + 1, day: day(0) };
+        const best = Object.assign({}, G.best), had = best[id];
+        xp = Math.max(0, first - (had || 0)) * 10 + (first === total && !(had >= total) ? 10 : 0);
+        best[id] = Math.max(first, had || 0);
+        G = { xp: G.xp + xp, streak: G.day === day(0) ? G.streak : streak(G) + 1, day: day(0), best };
         try { await S.set("progress", A.user().uid, { done: Object.assign({}, P.done, pass || P.done[id] ? { [id]: true } : {}, { _game: G }), wrong: Object.assign({}, P.wrong, rev ? {} : { [id]: [...missed] }) }); }
         catch (e) { toast("Chưa lưu được kết quả, em kiểm tra mạng nhé."); }
+        syncRank().catch(() => {});
       }
       stage.innerHTML = `<div class="end"><div class="big">${pass ? "🏆" : "💪"}</div><h1>${pass ? "Qua chặng rồi!" : "Hoàn thành!"}</h1>
 <div class="stats"><div><small>ĐIỂM XP</small><b>+${xp}</b></div><div><small>ĐÚNG</small><b>${Math.round(first / total * 100)}%</b></div>${A.stu() ? `<div><small>CHUỖI NGÀY</small><b>🔥 ${G.streak}</b></div>` : ""}</div>
@@ -169,6 +173,62 @@ ${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A
       return delBtn("#del", async () => { await S.del("drills", id); go("#/gv/chang"); });
     }
     return path();
+  }
+
+  // ===== BẢNG XẾP HẠNG =====
+  // rank/{uid} = { name, lop, grade, xp, de, bt }: xp = chặng luyện, de = tổng điểm đề thi, bt = tổng điểm bài tập
+  const total = r => Math.round(r.xp + (r.de + r.bt) * 10);
+  async function scoreOf(exams, subs, cache) {
+    let de = 0, bt = 0;
+    for (const e of exams.filter(e => e.revealed)) {
+      const s = subs.find(x => x.examId === e.id && x.status === "done"); if (!s) continue;
+      cache[e.id] = cache[e.id] || await Promise.all([S.get("content", e.id), S.get("keys", e.id)]);
+      const [c, k] = cache[e.id], sc = T.grade(c.questions, k.keys, s.answers).score;
+      if (e.lessonId) bt += sc; else de += sc;
+    }
+    return { de: Math.round(de * 100) / 100, bt: Math.round(bt * 100) / 100 };
+  }
+  // Học sinh tự cập nhật điểm của mình
+  async function syncRank() {
+    if (!A.stu()) return;
+    const uid = A.user().uid, u = A.prof();
+    const [P, E, subs] = await Promise.all([progress(), S.list("exams", [["published", true]]), S.list("submissions", [["uid", uid]])]);
+    await S.set("rank", uid, Object.assign({ name: u.name, lop: u.lop, grade: A.khoi(), xp: game(P).xp }, await scoreOf(E, subs, {})));
+  }
+  // Giáo viên mở bảng là tính lại cho cả lớp từ bài nộp thật
+  async function syncAll() {
+    const [users, E, subs, prog, old, cl] = await Promise.all([S.list("users"), S.list("exams"), S.list("submissions"), S.list("progress"), S.list("rank"), S.get("site", "classes")]);
+    const cache = {}, ok = users.filter(u => u.status === "approved");
+    for (const u of ok) {
+      const c = ((cl && cl.list) || []).find(c => c.name === u.lop), was = old.find(r => r.id === u.id), p = prog.find(x => x.id === u.id);
+      await S.set("rank", u.id, Object.assign({ name: u.name, lop: u.lop, grade: String((c && c.grade) || (was && was.grade) || ""), xp: game(p || {}).xp }, await scoreOf(E, subs.filter(s => s.uid === u.id), cache)));
+    }
+    await Promise.all(old.filter(r => !ok.some(u => u.id === r.id)).map(r => S.del("rank", r.id)));
+  }
+  let tab = "tong", scope = "";
+  async function board() {
+    const boss = A.user().teacher;
+    main.innerHTML = `<h1>Bảng xếp hạng</h1><p class="mut">Đang tính điểm…</p>`;
+    let R;
+    try { await (boss ? syncAll() : syncRank()); R = await S.list("rank"); }
+    catch (e) { return main.innerHTML = `<h1>Bảng xếp hạng</h1><p class="card">${boss ? "Chưa đọc được bảng xếp hạng. Thầy/cô hãy dán luật mới (firestore.rules) vào Firebase rồi bấm Publish." : "Bảng xếp hạng chưa sẵn sàng, em quay lại sau nhé."}</p>`; }
+    const me = boss ? "" : A.user().uid, mine = R.find(r => r.id === me);
+    const groups = boss ? [["", "Tất cả"], ...["12", "11", "10"].map(g => ["k" + g, "Toán " + g]), ...[...new Set(R.map(r => r.lop))].sort().map(l => ["l" + l, l])] : [["l" + mine.lop, "Lớp em"], ["k" + mine.grade, "Khối " + mine.grade]];
+    const T2 = [["tong", "Tổng", total], ["xp", "Chặng luyện", r => r.xp], ["de", "Đề thi", r => r.de], ["bt", "Bài tập", r => r.bt]];
+    const draw = () => {
+      if (!groups.some(x => x[0] === scope)) scope = groups[0][0];
+      const val = T2.find(x => x[0] === tab)[2];
+      const L = R.filter(r => !scope || (scope[0] === "k" ? r.grade === scope.slice(1) : r.lop === scope.slice(1))).sort((a, b) => val(b) - val(a) || a.name.localeCompare(b.name, "vi"));
+      const place = r => L.findIndex(x => val(x) === val(r)) + 1; // bằng điểm thì đồng hạng
+      main.innerHTML = `<div class="board"><h1>🏆 Bảng xếp hạng</h1>
+<div class="row">${T2.map(([k, t]) => `<button data-tab="${k}" class="${k === tab ? "pri" : ""}">${t}</button>`).join("")}</div>
+<label class="f" style="margin-top:10px">Xem theo<select id="scope">${groups.map(([v, t]) => `<option value="${h(v)}" ${v === scope ? "selected" : ""}>${h(t)}</option>`).join("")}</select></label>
+<ol class="ranks">${L.map(r => { const n = place(r), v = val(r); return `<li class="${r.id === me ? "me" : ""}"><span class="pos">${v > 0 && n <= 3 ? ["🥇", "🥈", "🥉"][n - 1] : n}</span><div><b>${h(r.name)}${r.id === me ? " (em)" : ""}</b><small>${h(r.lop)}</small></div><strong>${tab === "de" || tab === "bt" ? num(v) : v}</strong></li>`; }).join("") || `<li><div>Chưa có ai trong bảng.</div></li>`}</ol>
+<p class="mut">Tổng = XP chặng luyện + 10 × (điểm đề thi + điểm bài tập). Đề và bài tập chỉ được tính sau khi ${h(C.goiLa.toLowerCase())} công bố đáp án.</p></div>`;
+      on("[data-tab]", "click", b => { tab = b.dataset.tab; draw(); });
+      on("#scope", "change", s => { scope = s.value; draw(); });
+    };
+    draw();
   }
 
   // ===== BẢN ĐỒ NĂNG LỰC =====
@@ -225,5 +285,5 @@ ${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A
     const n = p.attend.filter(a => a.present).length;
     main.innerHTML = `<h1>${h(p.name)}, ${h(p.lop)}</h1><p class="mut">Cập nhật lúc ${dt(p.updatedAt)}</p><h2>Chuyên cần: ${n}/${p.attend.length} buổi</h2><div class="tw"><table>${p.attend.map(a => `<tr><td>${h(a.title)}</td><td><span class="tag ${a.present ? "ok" : "no"}">${a.present ? "Có mặt" : "Vắng"}</span></td></tr>`).join("")}</table></div><h2>Điểm bài làm</h2><div class="tw"><table>${p.scores.map(s => `<tr><td>${h(s.title)}</td><td><b>${num(s.score)}</b></td><td>${dt(s.at)}</td></tr>`).join("") || "<tr><td>Chưa có bài nào.</td></tr>"}</table></div>`;
   }
-  return { landing, gvSite, path, drill, gvDrills, skillMap, gvAttend, checkIn, parentLink, parentView };
+  return { board, landing, gvSite, path, drill, gvDrills, skillMap, gvAttend, checkIn, parentLink, parentView };
 };

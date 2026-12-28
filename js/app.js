@@ -28,7 +28,7 @@
   }
 
   function shell() {
-    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề và bài tập"], ["#/gv/hoidap", "Hỏi đáp"], ["#/gv/chang", "Chặng"], ["#/gv/diemdanh", "Điểm danh"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/thi", "Thi online"], ["#/onlai", "Ôn lại"], ["#/hoi", "Hỏi " + C.goiLa]] : [];
+    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề và bài tập"], ["#/gv/hoidap", "Hỏi đáp"], ["#/gv/chang", "Chặng"], ["#/gv/diemdanh", "Điểm danh"], ["#/xephang", "Xếp hạng"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/thi", "Thi online"], ["#/onlai", "Ôn lại"], ["#/xephang", "Xếp hạng"], ["#/hoi", "Hỏi " + C.goiLa]] : [];
     L.push(["#/maytinh", "Máy tính"]);
     const cur = location.hash || "#/";
     $("#nav").innerHTML = L.map(([u, t]) => `<a href="${u}" class="${cur === u || (u !== "#/" && cur.startsWith(u)) ? "on" : ""}">${h(t)}</a>`).join("");
@@ -269,7 +269,8 @@ ${loose.length ? `<h2>Chưa xếp lớp <span class="mut">${loose.length} em</sp
       if (a === "bai") return await lesson(b);
       if (user && !user.teacher && !stu()) return await waiting();
       if (!user) return await home();
-      if (stu() && !khoi() && ["", "chang", "thi", "onlai"].includes(a || "") && !b) return chooseGrade();
+      if (stu() && !khoi() && ["", "chang", "thi", "onlai", "xephang"].includes(a || "") && !b) return chooseGrade();
+      if (a === "xephang") return await X.board();
       if (a === "lam") return await take(b);
       if (a === "chang") return b ? await X.drill(b) : await X.path();
       if (a === "dd" && !user.teacher) return await X.checkIn(b, c);
