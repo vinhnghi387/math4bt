@@ -20,6 +20,9 @@
   let khoiMem = "", khoiLop = ""; // khoiLop: khối của lớp giáo viên xếp, được ưu tiên
   const khoi = () => { if (khoiLop) return khoiLop; try { return localStorage.getItem("khoi_" + (user && user.uid)) || khoiMem; } catch (e) { return khoiMem; } };
   const setKhoi = k => { khoiMem = k; try { localStorage.setItem("khoi_" + user.uid, k); } catch (e) {} };
+  // Loại: "de" (đề thi) hoặc "bt" (bài tập). Đề cũ chưa chọn loại: có gắn bài học là bài tập.
+  const kindOf = e => e.kind || (e.lessonId ? "bt" : "de");
+  const KIND = { de: "Đề thi", bt: "Bài tập" };
   const examGrade = (e, lessons) => e.grade || (lessons.find(l => l.id === e.lessonId) || {}).grade || "";
   const inGrade = async list => { const L = await S.list("lessons", [["published", true]]); return list.filter(e => { const g = examGrade(e, L); return !g || String(g) === khoi(); }); };
   function chooseGrade() {
@@ -28,7 +31,7 @@
   }
 
   function shell() {
-    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề và bài tập"], ["#/gv/hoidap", "Hỏi đáp"], ["#/gv/chang", "Chặng"], ["#/gv/diemdanh", "Điểm danh"], ["#/xephang", "Xếp hạng"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/thi", "Thi online"], ["#/onlai", "Ôn lại"], ["#/xephang", "Xếp hạng"], ["#/hoi", "Hỏi " + C.goiLa]] : [];
+    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề thi"], ["#/gv/bt", "Bài tập"], ["#/gv/chang", "Chặng"], ["#/xephang", "Xếp hạng"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/thi", "Đề thi"], ["#/bt", "Bài tập"], ["#/onlai", "Ôn lại"], ["#/xephang", "Xếp hạng"]] : [];
     L.push(["#/maytinh", "Máy tính"]);
     const cur = location.hash || "#/";
     $("#nav").innerHTML = L.map(([u, t]) => `<a href="${u}" class="${cur === u || (u !== "#/" && cur.startsWith(u)) ? "on" : ""}">${h(t)}</a>`).join("");
@@ -94,7 +97,7 @@
     const now = Date.now();
     return a.sort((x, y) => (y.openAt || 0) - (x.openAt || 0)).map(e => `<div class="card row sp"><div><h3>${h(e.title)}</h3><span class="mut">${e.count} câu, ${e.minutes ? e.minutes + " phút" : "không giới hạn giờ"}${e.openAt > now ? ", mở lúc " + dt(e.openAt) : ""}${e.closeAt ? ", đóng lúc " + dt(e.closeAt) : ""}</span></div><a class="btn pri" href="#/lam/${e.id}">${e.openAt > now ? "Phòng chờ" : "Vào bài"}</a></div>`).join("");
   }
-  async function exams() { const a = (await S.list("exams", [["published", true]])).filter(e => !e.lessonId); main.innerHTML = `<h1>Thi online Toán ${h(khoi())}</h1>${examCards(await inGrade(a))}`; }
+  async function exams(k) { const a = (await S.list("exams", [["published", true]])).filter(e => kindOf(e) === k); main.innerHTML = `<h1>${KIND[k]} Toán ${h(khoi())}</h1>${examCards(await inGrade(a))}`; }
 
   function qHtml(q, i, a, k, res) {
     const L = "ABCD", d = k ? "disabled" : ""; let o;
@@ -139,8 +142,7 @@
   async function result(e, sub) {
     if (!e.revealed) return main.innerHTML = `<h1>${h(e.title)}</h1><div class="card"><h3>Đã nộp lúc ${dt(sub.submittedAt)}</h3><p>Điểm và lời giải sẽ hiện ở đây khi ${h(C.goiLa)} công bố.</p></div>`;
     const [c, k] = await Promise.all([S.get("content", e.id), S.get("keys", e.id)]), g = T.grade(c.questions, k.keys, sub.answers);
-    main.innerHTML = `<h1>${h(e.title)}</h1><div class="card row sp"><div><span class="score">${num(g.score)}</span> / 10<br><span class="mut">Đúng trọn vẹn ${g.right}/${c.questions.length} câu</span></div><button id="again">Luyện lại (không tính điểm)</button></div>${paper(c.questions, sub.answers || {}, k.keys, g)}<div class="card"><h3>Hỏi ${h(C.goiLa)}</h3>${askForm(e.title)}</div>`;
-    bindAsk();
+    main.innerHTML = `<h1>${h(e.title)}</h1><div class="card row sp"><div><span class="score">${num(g.score)}</span> / 10<br><span class="mut">Đúng trọn vẹn ${g.right}/${c.questions.length} câu</span></div><button id="again">Luyện lại (không tính điểm)</button></div>${paper(c.questions, sub.answers || {}, k.keys, g)}`;
     on("#again", "click", () => { const a = {}; main.innerHTML = `<h1>Luyện lại: ${h(e.title)}</h1>${paper(c.questions, a)}<button class="pri" id="ck">Chấm bài</button>`; scrollTo(0, 0); bindAns(a, () => {}); on("#ck", "click", () => { const r = T.grade(c.questions, k.keys, a); main.innerHTML = `<h1>Luyện lại: ${h(e.title)}</h1><div class="card"><span class="score">${num(r.score)}</span> / 10</div>${paper(c.questions, a, k.keys, r)}`; scrollTo(0, 0); }); });
   }
   async function review(box, only) {
@@ -157,12 +159,6 @@
     w.innerHTML = wrong.map(([e, q], i) => `<div data-w="${i}">${qHtml(q, i, undefined)}<p style="margin:-4px 0 18px"><button data-ck="${i}">Kiểm tra câu này</button> <span class="mut">${h(e.title)}</span></p></div>`).join("");
     bindAns(ans, () => {});
     on("[data-ck]", "click", b => { const i = +b.dataset.ck, [, q, k] = wrong[i], g = T.grade([q], [k], { 0: ans[i] }); w.querySelector(`[data-w="${i}"]`).innerHTML = qHtml(q, i, ans[i], k, g.per[0]); });
-  }
-  const askForm = a => `<form id="ask"><input type="hidden" name="a" value="${h(a || "")}"><label class="f">Câu hỏi của em<textarea name="t" required maxlength="1900" placeholder="Ví dụ: Câu 3 ý c, em chưa hiểu vì sao C = 1"></textarea></label><button class="pri">Gửi câu hỏi</button></form>`;
-  const bindAsk = done => on("#ask", "submit", async (f, e) => { e.preventDefault(); await S.set("qa", null, { uid: user.uid, name: prof.name, about: f.a.value, text: f.t.value.trim(), reply: "", createdAt: S.SV }); f.reset(); toast("Đã gửi câu hỏi."); if (done) done(); });
-  async function ask() {
-    const a = (await S.list("qa", [["uid", user.uid]])).sort((x, y) => y.createdAt - x.createdAt);
-    main.innerHTML = `<h1>Hỏi ${h(C.goiLa)}</h1><div class="card">${askForm()}</div>${a.map(q => `<div class="card"><span class="mut">${dt(q.createdAt)}${q.about ? ", " + h(q.about) : ""}</span><p>${R(q.text)}</p>${q.reply ? `<div class="sol">${R(q.reply)}</div>` : `<span class="tag">Chưa trả lời</span>`}</div>`).join("")}`; bindAsk(ask);
   }
 
   // ===== GIÁO VIÊN =====
@@ -203,10 +199,10 @@ ${loose.length ? `<h2>Chưa xếp lớp <span class="mut">${loose.length} em</sp
     }
     const a = await S.list("lessons"); main.innerHTML = `<div class="row sp"><h1>Bài học</h1><a class="btn pri" href="#/gv/baihoc/moi">Thêm bài</a></div>${lessonList(a, "#/gv/baihoc/")}`;
   }
-  async function gvExams(id) {
+  async function gvExams(id, kind) {
     if (id) {
-      const nw = id === "moi", [e, k, L] = await Promise.all([nw ? { minutes: 0, revealed: true, published: true } : S.get("exams", id), nw ? null : S.get("keys", id), S.list("lessons")]);
-      main.innerHTML = `<p><a href="#/gv/de">Tất cả đề</a></p><h1>${nw ? "Thêm đề hoặc bài tập" : "Sửa đề"}</h1><form class="card"><label class="f">Tên<input name="title" required value="${h(e.title)}"></label><div class="g2"><label class="f">Thuộc bài học<select name="lessonId"><option value="">Không, đây là bài thi</option>${L.sort(byOrder).map(l => `<option value="${l.id}" ${l.id === e.lessonId ? "selected" : ""}>${h(l.grade + ". " + l.title)}</option>`).join("")}</select></label><label class="f">Khối (đề thuộc bài học sẽ theo khối của bài)<select name="grade">${["12", "11", "10"].map(x => `<option ${x === String(e.grade || "12") ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Số phút (0 = không giới hạn)<input name="minutes" type="number" min="0" value="${h(e.minutes)}"></label><label class="f">Mở lúc<input name="openAt" type="datetime-local" value="${loc(e.openAt)}"></label><label class="f">Đóng lúc<input name="closeAt" type="datetime-local" value="${loc(e.closeAt)}"></label></div>${ck("revealed", "Nộp xong được xem điểm và lời giải (bỏ chọn khi thi, công bố sau)", e.revealed)}${ck("published", "Hiện cho học sinh", e.published)}<label class="f">Nội dung đề (TeX)<textarea class="tex" name="tex" required spellcheck="false">${h(k ? k.tex : "")}</textarea></label><div class="row"><button type="button" id="smp">Chèn đề mẫu</button><button type="button" id="chk">Xem trước</button><button class="pri">Lưu</button>${nw ? "" : `<button type="button" class="bad" id="del">Xóa đề</button>`}</div></form><div id="pv"></div>`;
+      const nw = id === "moi" || id === "moibt", [e, k, L] = await Promise.all([nw ? { kind: id === "moibt" ? "bt" : "de", minutes: 0, revealed: true, published: true } : S.get("exams", id), nw ? null : S.get("keys", id), S.list("lessons")]);
+      main.innerHTML = `<p><a href="#/gv/${kindOf(e)}">Tất cả ${KIND[kindOf(e)].toLowerCase()}</a></p><h1>${nw ? "Thêm " : "Sửa "}${KIND[kindOf(e)].toLowerCase()}</h1><form class="card"><label class="f">Tên<input name="title" required value="${h(e.title)}"></label><div class="g2"><label class="f">Loại<select name="kind">${Object.entries(KIND).map(([v, t]) => `<option value="${v}" ${v === kindOf(e) ? "selected" : ""}>${t}</option>`).join("")}</select></label><label class="f">Thuộc bài học<select name="lessonId"><option value="">Không gắn bài học</option>${L.sort(byOrder).map(l => `<option value="${l.id}" ${l.id === e.lessonId ? "selected" : ""}>${h(l.grade + ". " + l.title)}</option>`).join("")}</select></label><label class="f">Khối (đề thuộc bài học sẽ theo khối của bài)<select name="grade">${["12", "11", "10"].map(x => `<option ${x === String(e.grade || "12") ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Số phút (0 = không giới hạn)<input name="minutes" type="number" min="0" value="${h(e.minutes)}"></label><label class="f">Mở lúc<input name="openAt" type="datetime-local" value="${loc(e.openAt)}"></label><label class="f">Đóng lúc<input name="closeAt" type="datetime-local" value="${loc(e.closeAt)}"></label></div>${ck("revealed", "Nộp xong được xem điểm và lời giải (bỏ chọn khi thi, công bố sau)", e.revealed)}${ck("published", "Hiện cho học sinh", e.published)}<label class="f">Nội dung đề (TeX)<textarea class="tex" name="tex" required spellcheck="false">${h(k ? k.tex : "")}</textarea></label><div class="row"><button type="button" id="smp">Chèn đề mẫu</button><button type="button" id="chk">Xem trước</button><button class="pri">Lưu</button>${nw ? "" : `<button type="button" class="bad" id="del">Xóa đề</button>`}</div></form><div id="pv"></div>`;
       const f = main.querySelector("form"), pv = async () => { const p = T.parse(f.tex.value); if (/tikzpicture/.test(f.tex.value)) $("#pv").innerHTML = "<p>Đang vẽ hình, lần đầu có thể mất vài chục giây…</p>"; p.figErr = await window.TikZ.apply(p); p.warn.push(...p.figErr); $("#pv").innerHTML = `<h2>Đọc được ${p.questions.length} câu</h2>${p.warn.map(w => `<p class="card" style="color:var(--bad)">${h(w)}</p>`).join("")}${paper(p.questions, p.keys.map(x => x.a), p.keys)}`; return p; };
       on("#smp", "click", () => { f.tex.value = (f.tex.value ? f.tex.value + "\n" : "") + window.SAMPLE_TEX; pv(); }); on("#chk", "click", pv);
       on("form", "submit", async (_, ev) => {
@@ -214,19 +210,21 @@ ${loose.length ? `<h2>Chưa xếp lớp <span class="mut">${loose.length} em</sp
         if (p.warn.some(w => /bỏ qua/.test(w)) && !f._ok) { f._ok = 1; $("#pv").scrollIntoView(); return toast("Có câu bị bỏ qua. Sửa lại, hoặc bấm Lưu lần nữa để lưu các câu đọc được."); }
         const ms = v => v ? new Date(v).getTime() : 0, x = nw ? "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) : id;
         await S.set("content", x, { questions: p.questions }); await S.set("keys", x, { keys: p.keys, tex: f.tex.value });
-        await S.set("exams", x, { title: f.title.value.trim(), lessonId: f.lessonId.value, grade: String((L.find(l => l.id === f.lessonId.value) || {}).grade || f.grade.value), minutes: +f.minutes.value || 0, openAt: ms(f.openAt.value), closeAt: ms(f.closeAt.value), revealed: f.revealed.checked, published: f.published.checked, count: p.questions.length });
-        toast("Đã lưu."); go("#/gv/de");
+        await S.set("exams", x, { title: f.title.value.trim(), kind: f.kind.value, lessonId: f.lessonId.value, grade: String((L.find(l => l.id === f.lessonId.value) || {}).grade || f.grade.value), minutes: +f.minutes.value || 0, openAt: ms(f.openAt.value), closeAt: ms(f.closeAt.value), revealed: f.revealed.checked, published: f.published.checked, count: p.questions.length });
+        toast("Đã lưu."); go("#/gv/" + f.kind.value);
       });
-      return delBtn("#del", async () => { await S.del("exams", id); await S.del("content", id); await S.del("keys", id); go("#/gv/de"); });
+      return delBtn("#del", async () => { await S.del("exams", id); await S.del("content", id); await S.del("keys", id); go("#/gv/" + kindOf(e)); });
     }
-    const a = await S.list("exams");
-    main.innerHTML = `<div class="row sp"><h1>Đề và bài tập</h1><a class="btn pri" href="#/gv/de/moi">Thêm đề</a></div>${a.map(e => `<div class="card row sp"><div><h3>${h(e.title)}</h3><span class="mut">${e.count} câu, ${e.minutes ? e.minutes + " phút" : "không giới hạn giờ"}${e.published ? "" : ", đang ẩn"}${e.revealed ? "" : ", chưa công bố đáp án"}</span></div><div class="row"><a class="btn" href="#/gv/xem/${e.id}">Xem</a><a class="btn" href="#/gv/kq/${e.id}">Kết quả</a><a class="btn" href="#/gv/de/${e.id}">Sửa</a></div></div>`).join("") || "<p>Chưa có đề nào.</p>"}`;
+    const k = kind || "de", other = k === "de" ? "bt" : "de", a = (await S.list("exams")).filter(e => kindOf(e) === k);
+    main.innerHTML = `<div class="row sp"><h1>${KIND[k]}</h1><a class="btn pri" href="#/gv/de/${k === "bt" ? "moibt" : "moi"}">Thêm ${KIND[k].toLowerCase()}</a></div>${a.map(e => `<div class="card row sp"><div><h3>${h(e.title)}</h3><span class="mut">${e.count} câu, ${e.minutes ? e.minutes + " phút" : "không giới hạn giờ"}${e.published ? "" : ", đang ẩn"}${e.revealed ? "" : ", chưa công bố đáp án"}</span></div><div class="row"><a class="btn" href="#/gv/xem/${e.id}">Xem</a><a class="btn" href="#/gv/kq/${e.id}">Kết quả</a><a class="btn" href="#/gv/de/${e.id}">Sửa</a><button data-mv="${e.id}">Chuyển sang ${KIND[other]}</button></div></div>`).join("") || `<p>Chưa có ${KIND[k].toLowerCase()} nào.</p>`}`;
+    on("[data-mv]", "click", async b => { await S.set("exams", b.dataset.mv, { kind: other }); toast("Đã chuyển sang " + KIND[other] + "."); gvExams(null, k); });
   }
   async function gvView(id) {
     const [e, c, k] = await Promise.all([S.get("exams", id), S.get("content", id), S.get("keys", id)]);
     if (!e || !c || !k) return go("#/gv/de");
+    const back = `<p><a href="#/gv/${kindOf(e)}">Tất cả ${KIND[kindOf(e)].toLowerCase()}</a></p>`;
     const draw = show => {
-      main.innerHTML = `<p><a href="#/gv/de">Tất cả đề</a></p><h1>${h(e.title)}</h1><div class="row" style="margin-bottom:14px"><button id="sh">${show ? "Ẩn đáp án (xem như học sinh)" : "Hiện đáp án và lời giải"}</button><a class="btn" href="#/gv/de/${h(id)}">Sửa đề</a></div>${show ? paper(c.questions, k.keys.map(x => x.a), k.keys) : paper(c.questions, {})}`;
+      main.innerHTML = `${back}<h1>${h(e.title)}</h1><div class="row" style="margin-bottom:14px"><button id="sh">${show ? "Ẩn đáp án (xem như học sinh)" : "Hiện đáp án và lời giải"}</button><a class="btn" href="#/gv/de/${h(id)}">Sửa đề</a></div>${show ? paper(c.questions, k.keys.map(x => x.a), k.keys) : paper(c.questions, {})}`;
       on("#sh", "click", () => draw(!show));
     };
     draw(true);
@@ -235,15 +233,10 @@ ${loose.length ? `<h2>Chưa xếp lớp <span class="mut">${loose.length} em</sp
     const [e, c, k, s] = await Promise.all([S.get("exams", id), S.get("content", id), S.get("keys", id), S.list("submissions", [["examId", id]])]);
     const r = s.map(x => Object.assign(x, x.status === "done" ? T.grade(c.questions, k.keys, x.answers) : {})).sort((a, b) => String(a.lop).localeCompare(b.lop) || a.name.localeCompare(b.name, "vi")), d = r.filter(x => x.status === "done");
     const miss = c.questions.map((_, i) => d.filter(x => !x.per[i].ok).length);
-    main.innerHTML = `<p><a href="#/gv/de">Tất cả đề</a></p><h1>Kết quả: ${h(e.title)}</h1><div class="row" style="margin-bottom:14px"><button id="rv">${e.revealed ? "Ẩn đáp án" : "Công bố điểm và lời giải"}</button>${d.length ? `<button id="csv">Tải bảng điểm (CSV)</button>` : ""}</div>${d.length ? `<p>${d.length} em đã nộp, điểm trung bình ${num((d.reduce((t, x) => t + x.score, 0) / d.length).toFixed(2))}.</p>` : ""}${r.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điểm</th><th>Câu đúng</th><th>Nộp lúc</th><th></th></tr>${r.map(x => `<tr><td>${h(x.name)}</td><td>${h(x.lop)}</td><td><b>${x.per ? num(x.score) : ""}</b></td><td>${x.per ? x.right + "/" + c.questions.length : "Đang làm"}</td><td>${dt(x.submittedAt)}</td><td><button data-rs="${x.id}">Cho làm lại</button></td></tr>`).join("")}</table></div>` : "<p>Chưa có em nào làm bài.</p>"}${d.length ? `<h2>Số em chưa đúng ở từng câu</h2>${miss.map((m, i) => `<div class="row" style="margin-bottom:8px"><span style="width:62px">Câu ${i + 1}</span><div class="meter" style="flex:1"><i style="width:${m / d.length * 100}%"></i></div><span>${m}/${d.length}</span></div>`).join("")}` : ""}`;
+    main.innerHTML = `<p><a href="#/gv/${kindOf(e)}">Tất cả ${KIND[kindOf(e)].toLowerCase()}</a></p><h1>Kết quả: ${h(e.title)}</h1><div class="row" style="margin-bottom:14px"><button id="rv">${e.revealed ? "Ẩn đáp án" : "Công bố điểm và lời giải"}</button>${d.length ? `<button id="csv">Tải bảng điểm (CSV)</button>` : ""}</div>${d.length ? `<p>${d.length} em đã nộp, điểm trung bình ${num((d.reduce((t, x) => t + x.score, 0) / d.length).toFixed(2))}.</p>` : ""}${r.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điểm</th><th>Câu đúng</th><th>Nộp lúc</th><th></th></tr>${r.map(x => `<tr><td>${h(x.name)}</td><td>${h(x.lop)}</td><td><b>${x.per ? num(x.score) : ""}</b></td><td>${x.per ? x.right + "/" + c.questions.length : "Đang làm"}</td><td>${dt(x.submittedAt)}</td><td><button data-rs="${x.id}">Cho làm lại</button></td></tr>`).join("")}</table></div>` : "<p>Chưa có em nào làm bài.</p>"}${d.length ? `<h2>Số em chưa đúng ở từng câu</h2>${miss.map((m, i) => `<div class="row" style="margin-bottom:8px"><span style="width:62px">Câu ${i + 1}</span><div class="meter" style="flex:1"><i style="width:${m / d.length * 100}%"></i></div><span>${m}/${d.length}</span></div>`).join("")}` : ""}`;
     on("#rv", "click", async () => { await S.set("exams", id, { revealed: !e.revealed }); gvResults(id); });
     on("[data-rs]", "click", async b => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Bấm lần nữa để xóa bài cũ"; return; } await S.del("submissions", b.dataset.rs); gvResults(id); });
     on("#csv", "click", () => { const q = v => { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }, t = "\ufeff" + [["Họ tên", "Lớp", "Điểm", "Câu đúng", "Nộp lúc"], ...d.map(x => [x.name, x.lop, num(x.score), x.right, dt(x.submittedAt)])].map(l => l.map(q).join(";")).join("\r\n"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/csv" })); a.download = "bang-diem.csv"; a.click(); });
-  }
-  async function gvQa() {
-    const a = (await S.list("qa")).sort((x, y) => !!x.reply - !!y.reply || y.createdAt - x.createdAt);
-    main.innerHTML = `<h1>Hỏi đáp</h1>${a.map(q => `<form class="card" data-id="${q.id}"><b>${h(q.name)}</b> <span class="mut">${dt(q.createdAt)}${q.about ? ", " + h(q.about) : ""}</span><p>${R(q.text)}</p><label class="f">Trả lời<textarea name="r" style="min-height:70px">${h(q.reply)}</textarea></label><button class="pri">Lưu trả lời</button></form>`).join("") || "<p>Chưa có câu hỏi nào.</p>"}`;
-    on("form", "submit", async (f, e) => { e.preventDefault(); await S.set("qa", f.dataset.id, { reply: f.r.value.trim() }); toast("Đã trả lời."); });
   }
 
   // ===== MÁY TÍNH CẦM TAY (giả lập Vinacal 680EX PLUS, mở trang ngoài) =====
@@ -273,10 +266,8 @@ ${loose.length ? `<h2>Chưa xếp lớp <span class="mut">${loose.length} em</sp
       if (a === "xephang") return await X.board();
       if (a === "lam") return await take(b);
       if (a === "chang") return b ? await X.drill(b) : await X.path();
-      if (a === "dd" && !user.teacher) return await X.checkIn(b, c);
-      if (a === "gv" && user.teacher) return await ({ hocsinh: gvStudents, baihoc: gvLessons, de: gvExams, xem: gvView, kq: gvResults, hoidap: gvQa, chang: X.gvDrills, diemdanh: X.gvAttend, trangchu: X.gvSite, phuhuynh: X.parentLink }[b] || gvStudents)(c);
-      if (!user.teacher && a === "thi") return await exams();
-      if (!user.teacher && a === "hoi") return await ask();
+      if (a === "gv" && user.teacher) return await ({ hocsinh: gvStudents, baihoc: gvLessons, de: gvExams, bt: () => gvExams(null, "bt"), xem: gvView, kq: gvResults, chang: X.gvDrills, trangchu: X.gvSite, phuhuynh: X.parentLink }[b] || gvStudents)(c);
+      if (!user.teacher && (a === "thi" || a === "bt")) return await exams(a === "bt" ? "bt" : "de");
       if (!user.teacher && a === "onlai") { main.innerHTML = `<h1>Ôn lại</h1><div id="rv"><p>Đang tải…</p></div>`; $("#rv").insertAdjacentHTML("beforebegin", `<div id="map"></div>`); await X.skillMap($("#map")); return await review($("#rv")); }
       await home();
     } catch (e) { if (my === seq) main.innerHTML = `<h1>Chưa tải được</h1><p>${h(err(e))}</p><a class="btn" href="#/">Về trang chủ</a>`; }
