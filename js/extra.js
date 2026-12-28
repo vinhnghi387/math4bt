@@ -56,8 +56,8 @@ window.Extra = function (A) {
     draw(); if (window.ResizeObserver) new ResizeObserver(draw).observe(ol);
   }
   async function path() {
-    const [all, P] = await Promise.all([drills(), progress()]);
-    const D = A.stu() ? all.filter(d => gr(d) === A.khoi()) : all;
+    const [every, P] = await Promise.all([drills(), progress()]);
+    const D = A.stu() ? every.filter(d => gr(d) === A.khoi()) : every;
     const next = D.find(d => !d.advanced && !P.done[d.id]);
     const grades = A.stu() ? [A.khoi()] : ["12", "11", "10"];
     const draw = () => {
@@ -80,7 +80,7 @@ window.Extra = function (A) {
         return `<li class="rev${P.done[id] ? " done" : ""} s${a.length % 4}"><a href="#/chang/${id}"><i><span>↻</span></i><div><b>Ôn bài</b><small>Trộn câu cả bài</small></div></a></li>`;
       };
       main.innerHTML = `<div class="road"><header class="rhead"><a class="back" href="${home}" aria-label="Quay lại">←</a><div><h1><img src="img/icon.png" alt="">Luyện Toán BT</h1><p>Toán ${h(g)} · ${count(basic)}/${basic.length} ô${adv.length ? ` · nâng cao ${count(adv)}/${adv.length}` : ""}</p></div><span class="pc">⚡ ${pc}%</span></header>
-${A.stu() ? `<p class="gamebar"><span>🔥 ${streak(game(P))} ngày</span><span>${xpOf(P, all)} XP</span></p>` : ""}${A.user() && (boss || A.stu()) ? `<p><a class="btn" href="#/xephang">🏆 Xếp hạng</a></p>` : ""}
+${A.stu() ? `<p class="gamebar"><span>🔥 ${streak(game(P))} ngày</span><span>${xpOf(P, every)} XP</span></p>` : ""}${A.user() && (boss || A.stu()) ? `<p><a class="btn" href="#/xephang">🏆 Xếp hạng</a></p>` : ""}
 ${boss ? `<p class="row"><a class="btn pri" href="#/gv/chang/moi">+ Thêm chặng</a><span class="mut">Bấm ô tròn để chơi thử, bấm ✎ Sửa để sửa.</span></p>` : ""}
 <div class="tabs">${grades.map(x => `<button data-g="${h(x)}" class="${x === g ? "on" : ""}">Toán ${h(x)}</button>`).join("")}</div>
 <div class="topics">${topics.map((x, n) => { const a = G.filter(d => tp(d) === x); return `<button data-t="${n}" class="${x === t ? "on" : ""}"><small>CHỦ ĐỀ ${n + 1}</small><b>${h(x)}</b><u><s style="width:${count(a) / a.length * 100}%"></s></u></button>`; }).join("")}</div>
@@ -348,16 +348,23 @@ ${rev ? `<p class="mut">Ôn bài để nhớ lâu, không tính điểm.</p>` : 
   }
   const ring = (done, all, title, href) => `<a class="card ringbox plain" href="${href}"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32"/>${done ? `<circle class="val" cx="40" cy="40" r="32" stroke-dasharray="${done / all * 201} 201"/>` : ""}<text x="40" y="46">${done}/${all}</text></svg><b>${title}</b></a>`;
   async function overview(lessonsHtml) {
-    const { works: W, P, D } = await mine(), G = game(P), run = streak(G);
-    const passed = D.filter(d => P.done[d.id]).length, bt = W.filter(w => w.kind === "bt"), de = W.filter(w => w.kind === "de");
-    const done = a => a.filter(w => w.state === "done").length;
-    const todo = W.filter(w => w.state === "new" || w.state === "doing").slice(0, 3);
-    const badges = [["🌱", "Bước đầu", "Qua 1 chặng", passed >= 1], ["📝", "Chăm nộp bài", "Nộp 1 bài tập", done(bt) >= 1], ["🔥", "Giữ lửa", "Học 3 ngày liền", run >= 3], ["🚀", "Bền bỉ", "Học 7 ngày liền", run >= 7], ["⭐", "Điểm 10", "Đạt 10 điểm một bài", W.some(w => w.score === 10)], ["🏔️", "Chinh phục", "Qua 10 chặng", passed >= 10]];
-    main.innerHTML = `<div class="card hero2 big">${OWL}<div><h1>Chào ${h(A.prof().name)}!</h1><p>${run ? `🔥 Em đang giữ chuỗi <b>${run} ngày</b>. Hôm nay học tiếp nhé!` : "🔥 Làm một chặng hôm nay để bắt đầu chuỗi ngày của em."}</p><p><a class="btn pri" href="#/chang">Vào chặng luyện</a> <a class="btn" href="#/the">🃏 Thẻ công thức</a> <a class="btn" href="#/xephang">🏆 ${xpOf(P, D)} XP · Xếp hạng</a></p></div></div>
-<div class="rings">${ring(passed, D.length, "Chặng luyện", "#/chang")}${ring(done(bt), bt.length, "Bài tập", "#/bt")}${ring(done(de), de.length, "Đề thi", "#/thi")}</div>
-<h2>Việc cần làm</h2>${todo.length ? `<div class="works">${todo.map(workCard).join("")}</div>` : `<p class="card">🎉 Em không còn bài nào đang chờ.</p>`}
-<h2>Huy hiệu <span class="mut">${badges.filter(b => b[3]).length}/${badges.length}</span></h2><div class="badges">${badges.map(([i, t, d, ok]) => `<div class="card badge ${ok ? "on" : ""}"><span>${i}</span><b>${t}</b><small class="mut">${d}</small></div>`).join("")}</div>
-<h2>Khóa học Toán ${h(A.khoi())}</h2>${lessonsHtml}`;
+    const [{ works: W, P, D }, me, DK, SM] = await Promise.all([mine(), S.get("users", A.user().uid), decks(), samples()]), G = game(P), run = streak(G);
+    const k = String(A.khoi()), done = P.done || {};
+    const passed = D.filter(d => done[d.id]).length, bt = W.filter(w => w.kind === "bt"), de = W.filter(w => w.kind === "de");
+    const count = a => a.filter(w => w.state === "done").length;
+    const cs = DK.filter(d => d.grade === k).flatMap(cardsOf), known = done._cards || {}, nc = cs.filter(c => known[c.k]).length;
+    const sm = SM.filter(x => x.grade === k), ns = sm.filter(x => (done._read || {})[x.id]).length, cert = Object.values(done._cert || {}).filter(c => c.g === k).length;
+    const todo = W.filter(w => w.state === "new" || w.state === "doing").slice(0, 3), late = W.filter(w => w.state === "late").length;
+    const badges = [["🌱", "Bước đầu", "Qua 1 chặng", passed >= 1], ["📝", "Chăm nộp bài", "Nộp 1 bài tập", count(bt) >= 1], ["🔥", "Giữ lửa", "Học 3 ngày liền", run >= 3], ["🚀", "Bền bỉ", "Học 7 ngày liền", run >= 7], ["⭐", "Điểm 10", "Đạt 10 điểm một bài", W.some(w => w.score === 10)], ["🏔️", "Chinh phục", "Qua 10 chặng", passed >= 10]];
+    const chip = (label, n, all, href) => { const p = all ? Math.round(n / all * 100) : 0; return `<a class="chip ${all && n === all ? "full" : ""}" href="${href}"><b>${all}</b> ${label} <em>${all && n === all ? "✓ " : ""}${p}%</em></a>`; };
+    main.innerHTML = `<div class="welcome">${OWL}<div><small>Toán ${h(k)}${A.prof().lop ? " · Lớp " + h(A.prof().lop) : ""}</small><h1>Chào ${h(A.prof().name)}!</h1><p>Mỗi ngày tiến một chút là đủ.</p><a class="btn sun" href="#/chang">▶ Học tiếp</a></div><a class="xp" href="#/xephang"><b>${xpOf(P, D)}</b><span>XP · Xếp hạng</span></a></div>
+<div class="streak"><span>🔥</span><div><b>${run ? `Chuỗi ${run} ngày liên tiếp` : "Làm một chặng để bắt đầu chuỗi ngày của em"}</b><small>${run ? "Giữ lửa nhé, hôm nay học thêm một chặng." : "Chăm làm bài mỗi ngày để chuỗi dài thêm."}</small></div></div>
+<div class="rings four">${ring(passed, D.length, "Chặng luyện", "#/chang")}${ring(count(bt), bt.length, "Bài tập", "#/bt")}${ring(count(de), de.length, "Đề thi", "#/thi")}${ring(nc, cs.length, "Thẻ công thức", "#/the")}</div>
+${planView((me || {}).lotrinh, W, D, P)}
+<h2 class="sec">Việc cần làm</h2>${todo.length ? `<div class="works">${todo.map(workCard).join("")}</div>` : `<p class="card">🎉 Em không còn bài nào đang chờ.</p>`}${late ? `<p class="mut">⚠️ Có ${late} bài đã hết hạn.</p>` : ""}
+<h2 class="sec">Tự luyện thêm</h2><div class="card chips">${chip("chặng", passed, D.length, "#/chang")}${chip("thẻ công thức", nc, cs.length, "#/the")}${chip("bài giải mẫu", ns, sm.length, "#/mau")}<a class="chip" href="#/luyenthi">🎲 Thi thử</a><a class="chip" href="#/luyenthi">🏅 ${cert} chứng nhận</a></div>
+<h2 class="sec">Huy hiệu <span class="mut">${badges.filter(b => b[3]).length}/${badges.length}</span></h2><div class="badges">${badges.map(([i, t, d, ok]) => `<div class="card badge ${ok ? "on" : ""}"><span>${i}</span><b>${t}</b><small class="mut">${d}</small></div>`).join("")}</div>
+<h2 class="sec">Khóa học Toán ${h(k)}</h2>${lessonsHtml}`;
   }
   // Pháo giấy khi qua chặng
   function confetti() {
@@ -451,5 +458,141 @@ $\left(\dfrac{u}{v}\right)'$ với $v\ne 0$ || $\dfrac{u'v-uv'}{v^2}$` }
     if (id !== "moi") delBtn("#del", () => store(all.filter(y => y.id !== d.id)));
   }
 
-  return { cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
+  // ===== LỘ TRÌNH RIÊNG =====
+  // Giáo viên ghi vào users/{uid}.lotrinh (chỉ giáo viên sửa được, em đó đọc được)
+  function planBox(uid, u, stages, rows, P) {
+    const plan = u.lotrinh || {}, has = new Set(plan.ids || []), done = (P && P.done) || {}, G = done._game || {};
+    const weak = d => { const first = (G.first || {})[d.id] != null ? G.first[d.id] : (G.best || {})[d.id], played = first != null || !!((P && P.wrong) || {})[d.id]; return played && (!done[d.id] || (first != null && first / d.questions.length < 0.7)); };
+    const item = (key, title, sub, tag) => `<label class="pick"><input type="checkbox" value="${h(key)}" ${has.has(key) ? "checked" : ""}${tag === "yếu" ? " data-weak" : ""}><span><b>${h(title)}</b><small class="mut">${h(sub)}</small></span>${tag === "yếu" ? `<span class="tag no">Còn yếu</span>` : tag === "xong" ? `<span class="tag ok">Đã xong</span>` : ""}</label>`;
+    const s = stages.filter(d => d.published), b = rows.filter(r => r.k === "bt" && r.e.published);
+    const certs = Object.values(done._cert || {}), mock = done._mock || [];
+    return `${certs.length || mock.length ? `<div class="card">${certs.length ? `<p><b>🏅 Chứng nhận:</b> ${certs.map(c => `${h(c.t)} (${num(c.score)})`).join(", ")}</p>` : ""}${mock.length ? `<p><b>Thi thử gần đây:</b> ${mock.map(x => num(x.score)).join(" · ")} điểm</p>` : ""}</div>` : ""}<form class="card" id="lt"><h3>Lộ trình riêng <span class="mut">${has.size ? "đang giao " + has.size + " mục" : "chưa giao"}</span></h3><p class="mut">Chọn phần em cần luyện thêm. Em thấy lộ trình ngay ở trang Khóa học.</p>
+<label class="f">Lời nhắn cho em<input name="note" maxlength="200" value="${h(plan.note || "")}" placeholder="Ví dụ: Em ôn lại nguyên hàm trước thứ Sáu nhé"></label>
+<div class="picks">${s.map(d => item("d:" + d.id, d.title, "Chặng · " + tp(d), weak(d) ? "yếu" : done[d.id] ? "xong" : "")).join("")}${b.map(r => item("e:" + r.e.id, r.e.title, "Bài tập", r.s && r.s.status === "done" ? "xong" : "")).join("") || ""}</div>
+<div class="row"><button class="btn pri">Lưu lộ trình</button><button type="button" class="btn" id="weak">Chọn các chặng còn yếu</button><button type="button" class="btn" id="none">Bỏ chọn hết</button></div></form>`;
+  }
+  function bindPlan(uid, again) {
+    const f = main.querySelector("#lt"), boxes = () => [...f.querySelectorAll("input[type=checkbox]")];
+    main.querySelector("#weak").onclick = () => { const w = boxes().filter(x => x.hasAttribute("data-weak")); if (!w.length) return toast("Em chưa có chặng nào còn yếu."); w.forEach(x => x.checked = true); toast("Đã chọn, thầy bấm Lưu lộ trình."); };
+    main.querySelector("#none").onclick = () => boxes().forEach(x => x.checked = false);
+    on("#lt", "submit", async (x, e) => { e.preventDefault(); await S.set("users", uid, { lotrinh: { note: f.elements.note.value.trim(), ids: boxes().filter(c => c.checked).map(c => c.value), at: Date.now() } }); toast("Đã lưu lộ trình."); again(); });
+  }
+  function planView(plan, W, D, P) {
+    const items = ((plan && plan.ids) || []).map(key => {
+      const id = key.slice(2);
+      if (key[0] === "d") { const d = D.find(x => x.id === id); return d && { title: d.title, sub: "Chặng luyện", href: "#/chang/" + id, ok: !!P.done[id] }; }
+      const w = W.find(x => x.e.id === id); return w && { title: w.e.title, sub: "Bài tập", href: "#/lam/" + id, ok: w.state === "done" };
+    }).filter(Boolean);
+    if (!items.length) return "";
+    const n = items.filter(i => i.ok).length, next = items.find(i => !i.ok);
+    return `<h2>🧭 Lộ trình của em <span class="mut">${n}/${items.length}</span></h2><div class="card">${plan.note ? `<p><b>Thầy nhắn:</b> ${h(plan.note)}</p>` : ""}${meter(n, items.length)}<ol class="plan">${items.map(i => `<li class="${i.ok ? "ok" : i === next ? "next" : ""}"><a href="${i.href}"><b>${h(i.title)}</b><small class="mut">${i.sub}${i.ok ? " · đã xong" : i === next ? " · làm tiếp theo" : ""}</small></a></li>`).join("")}</ol>${next ? "" : `<p>🎉 Em đã hoàn thành lộ trình!</p>`}</div>`;
+  }
+
+  // ===== BÀI GIẢI MẪU =====
+  // Lưu ở site/samples. Đề bài, rồi mỗi bước giải cách nhau bằng một dòng ---
+  const SAMPLES = [
+    { id: "mau1", grade: "12", title: "Nguyên hàm của đa thức", text: String.raw`Tính $\int (3x^2+2x-1)\,dx$.
+---
+Tách thành từng nguyên hàm: $3\int x^2\,dx+2\int x\,dx-\int 1\,dx$.
+---
+Dùng công thức $\int x^{\alpha}\,dx=\dfrac{x^{\alpha+1}}{\alpha+1}+C$ cho từng phần: $3\cdot\dfrac{x^3}{3}+2\cdot\dfrac{x^2}{2}-x$.
+---
+Kết quả: $x^3+x^2-x+C$.` },
+    { id: "mau2", grade: "12", title: "Tìm nguyên hàm thỏa điều kiện", text: String.raw`Tìm nguyên hàm $F(x)$ của $f(x)=e^x+\cos x$, biết $F(0)=3$.
+---
+Họ nguyên hàm: $F(x)=e^x+\sin x+C$.
+---
+Thay $x=0$: $F(0)=1+0+C=3$ nên $C=2$.
+---
+Vậy $F(x)=e^x+\sin x+2$.` }
+  ];
+  const samples = async () => { const d = await S.get("site", "samples"); return (d && d.list) || SAMPLES; };
+  const stepsOf = x => String(x.text || "").split(/^\s*---\s*$/m).map(t => t.trim()).filter(Boolean);
+  const saveDone = async patch => { if (!A.stu()) return; const P = await progress(); await S.set("progress", A.user().uid, { done: Object.assign({}, P.done, patch), wrong: P.wrong || {} }); };
+  const myGrade = () => A.user() && !A.user().teacher ? String(A.khoi()) : "";
+
+  async function sample(id) {
+    const [all, P] = await Promise.all([samples(), progress()]), read = Object.assign({}, (P.done || {})._read), k = myGrade();
+    const x = id && all.find(s => s.id === id);
+    if (!x) {
+      const list = all.filter(s => !k || s.grade === k), other = all.filter(s => k && s.grade !== k), n = list.filter(s => read[s.id]).length;
+      const tile = s => `<a class="card plain deck" href="#/mau/${h(s.id)}"><small>Toán ${h(s.grade)}</small><h3>${h(s.title)}</h3><span class="tag ${read[s.id] ? "ok" : ""}">${read[s.id] ? "Đã đọc" : "Chưa đọc"}</span></a>`;
+      main.innerHTML = `<h1>Bài giải mẫu</h1><div class="card hero2">${OWL}<div><b>Tự nghĩ trước, rồi mở từng bước để so.</b>${meter(n, list.length)}<span class="mut">Đã đọc ${n}/${list.length}</span></div></div><div class="works">${list.map(tile).join("") || `<p class="mut">Lớp em chưa có bài mẫu nào.</p>`}</div>${other.length ? `<h2>Bài mẫu lớp khác</h2><div class="works">${other.map(tile).join("")}</div>` : ""}`;
+      return;
+    }
+    const [q, ...steps] = stepsOf(x);
+    main.innerHTML = `<p><a href="#/mau">← Các bài mẫu</a></p><h1>${h(x.title)}</h1><div class="card"><b>Đề bài.</b> ${R(q)}</div>${steps.map((s, i) => `<div class="card step" hidden><b>Bước ${i + 1}.</b> ${R(s)}</div>`).join("")}<p><button class="btn pri" id="nx">Xem bước 1</button></p>`;
+    const boxes = [...main.querySelectorAll(".step")], btn = main.querySelector("#nx"); let at = 0;
+    const finish = async () => { btn.outerHTML = `<span class="tag ok">Em đã đọc hết bài này</span>`; try { await saveDone({ _read: Object.assign(read, { [x.id]: true }) }); } catch (e) { toast("Chưa lưu được."); } };
+    if (!boxes.length) return finish();
+    btn.onclick = () => { boxes[at++].hidden = false; if (at === boxes.length) finish(); else btn.textContent = "Xem bước " + (at + 1); };
+  }
+  async function gvSample(id) {
+    const all = await samples();
+    const x = id === "moi" ? { id: "mau" + Date.now().toString(36), grade: "12", title: "", text: "" } : all.find(s => s.id === id);
+    if (!x) {
+      main.innerHTML = `<div class="row sp"><h1>Bài giải mẫu</h1><a class="btn pri" href="#/gv/mau/moi">+ Thêm bài mẫu</a></div>${all.map(s => `<div class="card row sp"><div><b>${h(s.title)}</b><br><span class="mut">Toán ${h(s.grade)} · ${Math.max(0, stepsOf(s).length - 1)} bước</span></div><a class="btn" href="#/gv/mau/${h(s.id)}">Sửa</a></div>`).join("")}`;
+      return;
+    }
+    main.innerHTML = `<p><a href="#/gv/mau">← Các bài mẫu</a></p><h1>${id === "moi" ? "Thêm bài mẫu" : "Sửa bài mẫu"}</h1><form><div class="g2"><label class="f">Tên bài<input name="ten" required value="${h(x.title)}"></label><label class="f">Khối<select name="grade">${["10", "11", "12"].map(g => `<option ${x.grade === g ? "selected" : ""}>${g}</option>`).join("")}</select></label></div>
+<label class="f">Đề bài, sau đó mỗi bước giải cách nhau bằng một dòng chỉ có ---<textarea name="text" rows="12" required>${h(x.text)}</textarea></label><div class="row"><button class="btn pri">Lưu bài mẫu</button>${id === "moi" ? "" : `<button type="button" class="btn" id="del">Xóa bài này</button>`}</div></form><h2>Xem trước</h2><div id="pv"></div>`;
+    const f = main.querySelector("form"), box = f.elements.text;
+    const preview = () => main.querySelector("#pv").innerHTML = stepsOf({ text: box.value }).map((s, i) => `<div class="card"><b>${i ? "Bước " + i : "Đề bài"}.</b> ${R(s)}</div>`).join("");
+    box.oninput = preview; preview();
+    const store = async list => { await S.set("site", "samples", { list }); toast("Đã lưu."); go("#/gv/mau"); };
+    on("form", "submit", async (z, e) => { e.preventDefault(); const n = { id: x.id, grade: f.elements.grade.value, title: f.elements.ten.value.trim(), text: box.value }; if (!n.title || !stepsOf(n).length) return toast("Cần tên bài và đề bài."); await store(all.filter(y => y.id !== x.id).concat(n)); });
+    if (id !== "moi") delBtn("#del", () => store(all.filter(y => y.id !== x.id)));
+  }
+
+  // ===== LUYỆN THI: thi thử trộn câu, kiểm tra chủ đề, chứng nhận =====
+  // Câu hỏi lấy từ các chặng luyện của khối (đáp án của chặng em vốn xem được)
+  const CERT_MIN = 8;
+  const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const poolOf = list => list.flatMap(d => d.questions.map((q, i) => ({ q, k: d.keys[i] })));
+  const certKey = (g, t) => { let n = 0; for (const ch of g + "|" + t) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return "c" + n.toString(36); };
+  const dmy = at => new Date(at).toLocaleDateString("vi-VN");
+  function quiz(title, items, finished) {
+    const order = { tn: 0, ds: 1, tln: 2 }, list = mix(items).sort((a, b) => order[a.q.type] - order[b.q.type]);
+    const qs = list.map(x => x.q), keys = list.map(x => x.k), ans = {};
+    main.innerHTML = `<h1>${h(title)}</h1><p class="mut">${qs.length} câu. Thoát ra giữa chừng thì bài không được lưu.</p>${paper(qs, ans)}<p><button class="btn pri" id="nop">Nộp bài</button></p>`;
+    scrollTo(0, 0); bindAns(ans, () => {});
+    on("#nop", "click", async b => {
+      const blank = qs.length - Object.keys(ans).filter(i => ans[i] !== "").length;
+      if (blank && !b.dataset.sure) { b.dataset.sure = 1; b.textContent = `Còn ${blank} câu chưa làm, bấm lần nữa để nộp`; return; }
+      b.disabled = true;
+      const g = T.grade(qs, keys, ans), score = Math.round(g.score * 100) / 100;
+      main.innerHTML = `<h1>${h(title)}</h1><div class="card hero2">${OWL}<div><h2>${num(score)} điểm</h2><div id="kq"></div><p><a class="btn" href="#/luyenthi" id="back">Về Luyện thi</a></p></div></div>${paper(qs, ans, keys, g)}`;
+      scrollTo(0, 0);
+      main.querySelector("#back").onclick = e => { e.preventDefault(); practice(); };
+      try { main.querySelector("#kq").innerHTML = await finished(score, qs.length); } catch (e) { toast("Chưa lưu được kết quả."); }
+    });
+  }
+  async function practice(sub, key) {
+    if (!A.stu()) { main.innerHTML = `<h1>Luyện thi</h1><p class="card">Mục này dành cho học sinh đã được duyệt vào lớp.</p>`; return; }
+    const [D0, P] = await Promise.all([drills(), progress()]), g = String(A.khoi()), D = D0.filter(d => gr(d) === g), done = P.done || {};
+    const certs = done._cert || {}, hist = done._mock || [];
+    if (sub === "cn") {
+      const c = certs[key]; if (!c) return go("#/luyenthi");
+      main.innerHTML = `<p class="noprint"><a href="#/luyenthi">← Luyện thi</a></p><div class="cert">${OWL}<p class="mut">${h(C.tenWeb || "MATH FOR BT")}</p><h1>CHỨNG NHẬN</h1><p>Trao cho em</p><h2>${h(A.prof().name)}</h2><p>đã hoàn thành bài kiểm tra chủ đề</p><h3>${h(c.t)} · Toán ${h(c.g)}</h3><p>Điểm: <b>${num(c.score)}</b> · Ngày ${dmy(c.at)}</p></div><p class="noprint" style="text-align:center"><button class="btn pri" id="in">In hoặc lưu PDF</button></p>`;
+      main.querySelector("#in").onclick = () => print(); return;
+    }
+    const topics = [...new Set(D.map(tp))], all = poolOf(D);
+    main.innerHTML = `<h1>Luyện thi Toán ${h(g)}</h1><div class="card"><h3>🎲 Thi thử</h3><p class="mut">Trộn câu ngẫu nhiên, làm bao nhiêu lần cũng được.</p>${all.length ? `<div class="g2"><label class="f">Chủ đề<select id="tpc"><option value="">Tất cả chủ đề</option>${topics.map(t => `<option>${h(t)}</option>`).join("")}</select></label><label class="f">Số câu<select id="sl"><option>5</option><option selected>10</option><option>20</option></select></label></div><button class="btn pri" id="go">Bắt đầu thi thử</button>` : `<p>Khối này chưa có câu hỏi.</p>`}${hist.length ? `<p class="mut">Gần đây: ${hist.map(x => `${num(x.score)} điểm (${dmy(x.at)})`).join(" · ")}</p>` : ""}</div>
+<h2>🏅 Kiểm tra chủ đề</h2><p class="mut">Đạt từ ${CERT_MIN} điểm thì được chứng nhận.</p><div class="works">${topics.map(t => { const n = poolOf(D.filter(d => tp(d) === t)).length, k = certKey(g, t), c = certs[k]; return `<div class="card deck"><h3>${h(t)}</h3><p class="mut">${n < 5 ? "Chưa đủ 5 câu để kiểm tra" : Math.min(n, 10) + " câu ngẫu nhiên"}</p>${c ? `<p><span class="tag ok">Đã đạt ${num(c.score)} điểm</span></p><a class="btn" href="#/luyenthi/cn/${k}">Xem chứng nhận</a> ` : ""}${n < 5 ? "" : `<button class="btn ${c ? "" : "pri"}" data-test="${h(t)}">${c ? "Làm lại" : "Làm bài"}</button>`}</div>`; }).join("") || `<p class="mut">Chưa có chủ đề nào.</p>`}</div>`;
+    on("#go", "click", () => {
+      const t = main.querySelector("#tpc").value, n = +main.querySelector("#sl").value;
+      quiz("Thi thử" + (t ? ": " + t : ""), mix(t ? poolOf(D.filter(d => tp(d) === t)) : all).slice(0, n), async score => { const now = ((await progress()).done || {})._mock || []; await saveDone({ _mock: [{ at: Date.now(), score }, ...now].slice(0, 5) }); return `<p>Đã ghi vào lịch sử thi thử.</p>`; });
+    });
+    on("[data-test]", "click", b => {
+      const t = b.dataset.test, k = certKey(g, t);
+      quiz("Kiểm tra: " + t, mix(poolOf(D.filter(d => tp(d) === t))).slice(0, 10), async score => {
+        if (score < CERT_MIN) return `<p>Cần ${CERT_MIN} điểm để được chứng nhận. Em ôn lại rồi thử tiếp nhé!</p>`;
+        const now = ((await progress()).done || {})._cert || {};
+        if (!now[k] || score > now[k].score) await saveDone({ _cert: Object.assign({}, now, { [k]: { g, t, score, at: Date.now() } }) });
+        confetti(); return `<p>🏅 Em đạt chứng nhận!</p><p><a class="btn pri" href="#/luyenthi/cn/${k}">Xem chứng nhận</a></p>`;
+      });
+    });
+  }
+
+  return { sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
 };

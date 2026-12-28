@@ -30,11 +30,19 @@
     on("[data-k]", "click", b => { setKhoi(b.dataset.k); route(); });
   }
 
+  const ICON = { home: "M3 11 12 4l9 7M5 10v10h14V10", path: "M6 19a2 2 0 1 0 0-.1M18 5a2 2 0 1 0 0-.1M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7", book: "M4 5a3 3 0 0 1 3-2h13v15H7a3 3 0 0 0-3 3zM4 21V5", cards: "M8 7h12v13H8zM4 16V4h11", task: "M9 4h6v3H9zM6 5H4v16h16V5h-2M8 12h8M8 16h5", exam: "M6 3h9l4 4v14H6zM9 13l2 2 4-4", dice: "M4 4h16v16H4zM8.5 8.5h.01M12 12h.01M15.5 15.5h.01", redo: "M4 12a8 8 0 1 0 3-6M4 4v5h5", cup: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5M12 14v4M8 20h8", calc: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" };
+  const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
+  const SIDE = [["#/", "Tổng quan", "home"], "Học tập", ["#/chang", "Chặng luyện", "path"], ["#/mau", "Bài mẫu", "book"], ["#/the", "Thẻ công thức", "cards"], "Bài của em", ["#/bt", "Bài tập", "task"], ["#/thi", "Đề thi", "exam"], ["#/luyenthi", "Luyện thi", "dice"], "Tiến bộ", ["#/onlai", "Ôn lại", "redo"], ["#/xephang", "Xếp hạng", "cup"], ["#/maytinh", "Máy tính", "calc"]];
   function shell() {
-    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề thi"], ["#/gv/bt", "Bài tập"], ["#/gv/chang", "Chặng"], ["#/gv/the", "Thẻ"], ["#/xephang", "Xếp hạng"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"], ["#/thi", "Đề thi"], ["#/bt", "Bài tập"], ["#/onlai", "Ôn lại"], ["#/xephang", "Xếp hạng"]] : [];
+    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"], ["#/mau", "Bài mẫu"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề thi"], ["#/gv/bt", "Bài tập"], ["#/gv/chang", "Chặng"], ["#/gv/the", "Thẻ"], ["#/gv/mau", "Bài mẫu"], ["#/xephang", "Xếp hạng"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"], ["#/mau", "Bài mẫu"], ["#/luyenthi", "Luyện thi"], ["#/thi", "Đề thi"], ["#/bt", "Bài tập"], ["#/onlai", "Ôn lại"], ["#/xephang", "Xếp hạng"]] : [];
     L.push(["#/maytinh", "Máy tính"]);
     const cur = location.hash || "#/";
-    $("#nav").innerHTML = L.map(([u, t]) => `<a href="${u}" class="${cur === u || (u !== "#/" && cur.startsWith(u)) ? "on" : ""}">${h(t)}</a>`).join("");
+    const on1 = u => cur === u || (u !== "#/" && cur.startsWith(u)) ? "on" : "";
+    const student = !!(user && !user.teacher && stu());
+    document.body.classList.toggle("student", student);
+    // Học sinh: thanh bên có biểu tượng, chia nhóm
+    $("#nav").innerHTML = student ? SIDE.map(x => typeof x === "string" ? `<span class="grp">${x}</span>` : `<a href="${x[0]}" class="${on1(x[0])}" ${x[0] === "#/maytinh" ? "data-calc" : ""}>${icon(x[2])}<span>${x[1]}</span></a>`).join("") : L.map(([u, t]) => `<a href="${u}" class="${on1(u)}">${h(t)}</a>`).join("");
+    if (student) { const nv = $("#nav"), at = nv.querySelector("a.on"); if (at && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = at.offsetLeft - (nv.clientWidth - at.offsetWidth) / 2; }
     $("#acct").innerHTML = user ? `<span>${h(prof ? prof.name : user.name)}</span><button id="lo">Thoát</button>` : "";
     if (user && stu() && khoi() && !khoiLop) { $("#acct").insertAdjacentHTML("afterbegin", `<button id="kh">Toán ${h(khoi())} ▾</button>`); $("#kh").onclick = () => chooseGrade(); }
     if (user) $("#lo").onclick = () => { S.logout(); location.hash = "#/"; };
@@ -194,8 +202,10 @@
     main.innerHTML = `<p><a href="#/gv/hocsinh">Danh sách học sinh</a></p><h1>${h(u.name)}</h1>
 <div class="card"><p>Lớp: <b>${h(u.lop || "Chưa xếp")}</b> · <span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status] || ""}</span></p><p>Điện thoại: ${h(u.sdt || "chưa ghi")}<br>Email: <span style="overflow-wrap:anywhere">${h(u.email || "")}</span></p><p><b>${X.xpOf(P, D)}</b> XP · chơi lần cuối: ${G.day ? h(G.day.split("-").reverse().join("/")) : "chưa chơi"} · tham gia <b>${stages.filter(joined).length}</b> chặng, qua <b>${stages.filter(d => done[d.id]).length}</b></p></div>
 <form class="card" id="sua"><h3>Cập nhật thông tin</h3><label class="f">Họ và tên<input name="ten" required maxlength="99" value="${h(u.name)}"></label><div class="g2"><label class="f">Lớp<select name="lop">${C2.some(c => c.name === u.lop) ? "" : `<option value="${h(u.lop || "")}" selected>${h(u.lop || "Chưa xếp")}</option>`}${C2.map(c => `<option ${c.name === u.lop ? "selected" : ""}>${h(c.name)}</option>`).join("")}</select></label><label class="f">Điện thoại<input name="sdt" inputmode="tel" maxlength="19" value="${h(u.sdt || "")}"></label></div><button class="pri">Lưu thay đổi</button></form>
+${X.planBox(uid, u, stages, rows, P)}
 ${list("bt")}${list("de")}
 <h2>Chặng luyện <span class="mut">tham gia ${stages.filter(joined).length}/${stages.length}</span></h2>${stages.length ? `<div class="tw"><table><tr><th>Chặng</th><th>Tình trạng</th><th>Số câu đúng cao nhất</th></tr>${stages.map(stageRow).join("")}</table></div>` : `<p class="mut">Chưa có chặng nào.</p>`}`;
+    X.bindPlan(uid, () => gvStudent(uid));
     on("#sua", "submit", async (f, ev) => { ev.preventDefault(); const name = f.ten.value.trim(); if (!name) return toast("Nhập họ và tên."); await S.set("users", uid, { name, lop: f.lop.value, sdt: f.sdt.value.trim() }); if (await S.get("rank", uid)) await S.set("rank", uid, { name, lop: f.lop.value }); toast("Đã cập nhật."); gvStudent(uid); });
   }
   let lopXem = null; // lớp đang chọn ở trang Học sinh
@@ -304,16 +314,19 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
       if (a === "maytinh") return calcPage();
       if (a === "chang" && !user) return b ? await X.drill(b) : await X.path();
       if (a === "the" && !user) return await X.cards(b);
+      if (a === "mau" && !user) return await X.sample(b);
       if (user && !user.teacher && !prof) return await register();
       if (a === "bai") return await lesson(b);
       if (user && !user.teacher && !stu()) return await waiting();
       if (!user) return await home();
-      if (stu() && !khoi() && ["", "chang", "thi", "onlai", "xephang"].includes(a || "") && !b) return chooseGrade();
+      if (stu() && !khoi() && ["", "chang", "thi", "onlai", "xephang", "luyenthi"].includes(a || "") && !b) return chooseGrade();
       if (a === "xephang") return await X.board();
       if (a === "lam") return await take(b);
       if (a === "the") return await X.cards(b);
+      if (a === "mau") return await X.sample(b);
+      if (a === "luyenthi") return await X.practice(b, c);
       if (a === "chang") return b ? await X.drill(b) : await X.path();
-      if (a === "gv" && user.teacher) return await ({ hocsinh: gvStudents, hs: gvStudent, baihoc: gvLessons, de: gvExams, bt: () => gvExams(null, "bt"), xem: gvView, kq: gvResults, chang: X.gvDrills, the: X.gvCards, trangchu: X.gvSite }[b] || gvStudents)(c);
+      if (a === "gv" && user.teacher) return await ({ hocsinh: gvStudents, hs: gvStudent, baihoc: gvLessons, de: gvExams, bt: () => gvExams(null, "bt"), xem: gvView, kq: gvResults, chang: X.gvDrills, the: X.gvCards, mau: X.gvSample, trangchu: X.gvSite }[b] || gvStudents)(c);
       if (!user.teacher && (a === "thi" || a === "bt")) return await exams(a === "bt" ? "bt" : "de");
       if (!user.teacher && a === "onlai") { main.innerHTML = `<h1>Ôn lại</h1><div id="rv"><p>Đang tải…</p></div>`; $("#rv").insertAdjacentHTML("beforebegin", `<div id="map"></div>`); await X.skillMap($("#map")); return await review($("#rv")); }
       await home();
