@@ -31,7 +31,7 @@
   }
 
   function shell() {
-    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề thi"], ["#/gv/bt", "Bài tập"], ["#/gv/chang", "Chặng"], ["#/xephang", "Xếp hạng"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/thi", "Đề thi"], ["#/bt", "Bài tập"], ["#/onlai", "Ôn lại"], ["#/xephang", "Xếp hạng"]] : [];
+    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"]] : user.teacher ? [["#/gv/hocsinh", "Học sinh"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề thi"], ["#/gv/bt", "Bài tập"], ["#/gv/chang", "Chặng"], ["#/gv/the", "Thẻ"], ["#/xephang", "Xếp hạng"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"], ["#/thi", "Đề thi"], ["#/bt", "Bài tập"], ["#/onlai", "Ôn lại"], ["#/xephang", "Xếp hạng"]] : [];
     L.push(["#/maytinh", "Máy tính"]);
     const cur = location.hash || "#/";
     $("#nav").innerHTML = L.map(([u, t]) => `<a href="${u}" class="${cur === u || (u !== "#/" && cur.startsWith(u)) ? "on" : ""}">${h(t)}</a>`).join("");
@@ -303,6 +303,7 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
     try {
       if (a === "maytinh") return calcPage();
       if (a === "chang" && !user) return b ? await X.drill(b) : await X.path();
+      if (a === "the" && !user) return await X.cards(b);
       if (user && !user.teacher && !prof) return await register();
       if (a === "bai") return await lesson(b);
       if (user && !user.teacher && !stu()) return await waiting();
@@ -310,8 +311,9 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
       if (stu() && !khoi() && ["", "chang", "thi", "onlai", "xephang"].includes(a || "") && !b) return chooseGrade();
       if (a === "xephang") return await X.board();
       if (a === "lam") return await take(b);
+      if (a === "the") return await X.cards(b);
       if (a === "chang") return b ? await X.drill(b) : await X.path();
-      if (a === "gv" && user.teacher) return await ({ hocsinh: gvStudents, hs: gvStudent, baihoc: gvLessons, de: gvExams, bt: () => gvExams(null, "bt"), xem: gvView, kq: gvResults, chang: X.gvDrills, trangchu: X.gvSite }[b] || gvStudents)(c);
+      if (a === "gv" && user.teacher) return await ({ hocsinh: gvStudents, hs: gvStudent, baihoc: gvLessons, de: gvExams, bt: () => gvExams(null, "bt"), xem: gvView, kq: gvResults, chang: X.gvDrills, the: X.gvCards, trangchu: X.gvSite }[b] || gvStudents)(c);
       if (!user.teacher && (a === "thi" || a === "bt")) return await exams(a === "bt" ? "bt" : "de");
       if (!user.teacher && a === "onlai") { main.innerHTML = `<h1>Ôn lại</h1><div id="rv"><p>Đang tải…</p></div>`; $("#rv").insertAdjacentHTML("beforebegin", `<div id="map"></div>`); await X.skillMap($("#map")); return await review($("#rv")); }
       await home();

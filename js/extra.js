@@ -353,7 +353,7 @@ ${rev ? `<p class="mut">Ôn bài để nhớ lâu, không tính điểm.</p>` : 
     const done = a => a.filter(w => w.state === "done").length;
     const todo = W.filter(w => w.state === "new" || w.state === "doing").slice(0, 3);
     const badges = [["🌱", "Bước đầu", "Qua 1 chặng", passed >= 1], ["📝", "Chăm nộp bài", "Nộp 1 bài tập", done(bt) >= 1], ["🔥", "Giữ lửa", "Học 3 ngày liền", run >= 3], ["🚀", "Bền bỉ", "Học 7 ngày liền", run >= 7], ["⭐", "Điểm 10", "Đạt 10 điểm một bài", W.some(w => w.score === 10)], ["🏔️", "Chinh phục", "Qua 10 chặng", passed >= 10]];
-    main.innerHTML = `<div class="card hero2 big">${OWL}<div><h1>Chào ${h(A.prof().name)}!</h1><p>${run ? `🔥 Em đang giữ chuỗi <b>${run} ngày</b>. Hôm nay học tiếp nhé!` : "🔥 Làm một chặng hôm nay để bắt đầu chuỗi ngày của em."}</p><p><a class="btn pri" href="#/chang">Vào chặng luyện</a> <a class="btn" href="#/xephang">🏆 ${xpOf(P, D)} XP · Xếp hạng</a></p></div></div>
+    main.innerHTML = `<div class="card hero2 big">${OWL}<div><h1>Chào ${h(A.prof().name)}!</h1><p>${run ? `🔥 Em đang giữ chuỗi <b>${run} ngày</b>. Hôm nay học tiếp nhé!` : "🔥 Làm một chặng hôm nay để bắt đầu chuỗi ngày của em."}</p><p><a class="btn pri" href="#/chang">Vào chặng luyện</a> <a class="btn" href="#/the">🃏 Thẻ công thức</a> <a class="btn" href="#/xephang">🏆 ${xpOf(P, D)} XP · Xếp hạng</a></p></div></div>
 <div class="rings">${ring(passed, D.length, "Chặng luyện", "#/chang")}${ring(done(bt), bt.length, "Bài tập", "#/bt")}${ring(done(de), de.length, "Đề thi", "#/thi")}</div>
 <h2>Việc cần làm</h2>${todo.length ? `<div class="works">${todo.map(workCard).join("")}</div>` : `<p class="card">🎉 Em không còn bài nào đang chờ.</p>`}
 <h2>Huy hiệu <span class="mut">${badges.filter(b => b[3]).length}/${badges.length}</span></h2><div class="badges">${badges.map(([i, t, d, ok]) => `<div class="card badge ${ok ? "on" : ""}"><span>${i}</span><b>${t}</b><small class="mut">${d}</small></div>`).join("")}</div>
@@ -367,5 +367,89 @@ ${rev ? `<p class="mut">Ôn bài để nhớ lâu, không tính điểm.</p>` : 
     document.body.append(box); setTimeout(() => box.remove(), 2600);
   }
 
-  return { overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
+  // ===== THẺ CÔNG THỨC =====
+  // Lưu ở site/cards (ai cũng đọc được, chỉ giáo viên sửa). Mỗi dòng một thẻ: mặt trước || mặt sau
+  const DECKS = [
+    { id: "nguyenham", grade: "12", title: "Nguyên hàm cơ bản", text: String.raw`$\int 0\,dx$ || $C$
+$\int 1\,dx$ || $x+C$
+$\int x^{\alpha}\,dx$ với $\alpha\ne -1$ || $\dfrac{x^{\alpha+1}}{\alpha+1}+C$
+$\int \dfrac{1}{x}\,dx$ || $\ln|x|+C$
+$\int e^x\,dx$ || $e^x+C$
+$\int a^x\,dx$ với $a>0,\ a\ne 1$ || $\dfrac{a^x}{\ln a}+C$
+$\int \cos x\,dx$ || $\sin x+C$
+$\int \sin x\,dx$ || $-\cos x+C$
+$\int \dfrac{1}{\cos^2 x}\,dx$ || $\tan x+C$
+$\int \dfrac{1}{\sin^2 x}\,dx$ || $-\cot x+C$` },
+    { id: "daoham", grade: "11", title: "Đạo hàm cơ bản", text: String.raw`$(x^n)'$ || $n x^{n-1}$
+$(\sqrt{x})'$ với $x>0$ || $\dfrac{1}{2\sqrt{x}}$
+$\left(\dfrac{1}{x}\right)'$ với $x\ne 0$ || $-\dfrac{1}{x^2}$
+$(\sin x)'$ || $\cos x$
+$(\cos x)'$ || $-\sin x$
+$(\tan x)'$ || $\dfrac{1}{\cos^2 x}$
+$(\cot x)'$ || $-\dfrac{1}{\sin^2 x}$
+$(e^x)'$ || $e^x$
+$(a^x)'$ || $a^x\ln a$
+$(\ln x)'$ với $x>0$ || $\dfrac{1}{x}$
+$(uv)'$ || $u'v+uv'$
+$\left(\dfrac{u}{v}\right)'$ với $v\ne 0$ || $\dfrac{u'v-uv'}{v^2}$` }
+  ];
+  const decks = async () => { const d = await S.get("site", "cards"); return (d && d.decks) || DECKS; };
+  const cardsOf = d => String(d.text || "").split("\n").map(line => { const i = line.indexOf("||"); if (i < 0) return null; const f = line.slice(0, i).trim(), b = line.slice(i + 2).trim(); if (!f || !b) return null; let n = 0; for (const ch of f) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return { f, b, k: d.id + "_" + n.toString(36) }; }).filter(Boolean);
+  async function cards(id) {
+    const [all, P] = await Promise.all([decks(), progress()]), known = Object.assign({}, (P.done || {})._cards);
+    const k = A.user() && !A.user().teacher ? String(A.khoi()) : "";
+    const count = d => cardsOf(d).filter(c => known[c.k]).length;
+    const deck = id && all.find(d => d.id === id);
+    if (!deck) {
+      const list = all.filter(d => (!k || d.grade === k) && cardsOf(d).length), other = all.filter(d => k && d.grade !== k && cardsOf(d).length);
+      const tile = d => { const n = cardsOf(d).length, m = count(d); return `<a class="card plain deck" href="#/the/${h(d.id)}"><small>Toán ${h(d.grade)}</small><h3>${h(d.title)}</h3>${meter(m, n)}<span class="mut">Đã thuộc ${m}/${n} thẻ</span></a>`; };
+      main.innerHTML = `<h1>Thẻ công thức</h1><div class="card hero2">${OWL}<div><b>Mỗi ngày lật vài thẻ, công thức tự nhớ.</b><p class="mut">Nhìn mặt trước, tự nhớ lại, rồi lật thẻ để kiểm tra.${A.stu() ? "" : " Đăng nhập để web nhớ thẻ em đã thuộc."}</p></div></div>
+<div class="works">${list.map(tile).join("") || `<p class="mut">Lớp em chưa có bộ thẻ nào.</p>`}</div>${other.length ? `<h2>Ôn lại lớp khác</h2><div class="works">${other.map(tile).join("")}</div>` : ""}`;
+      return;
+    }
+    const cs = cardsOf(deck);
+    let q = cs.filter(c => !known[c.k]); if (!q.length) q = cs.slice();
+    for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
+    let saving = Promise.resolve();
+    const save = () => { if (!A.stu()) return; const done = Object.assign({}, P.done, { _cards: Object.assign({}, known) }); P.done = done; saving = saving.then(() => S.set("progress", A.user().uid, { done, wrong: P.wrong || {} })).catch(() => toast("Chưa lưu được tiến độ thẻ.")); };
+    const show = () => {
+      const m = cs.filter(c => known[c.k]).length, c = q[0];
+      const top = `<p><a href="#/the">← Các bộ thẻ</a></p><h1>${h(deck.title)}</h1>${meter(m, cs.length)}<p class="mut">Đã thuộc ${m}/${cs.length} thẻ</p>`;
+      if (!c) {
+        main.innerHTML = `${top}<div class="card hero2">${OWL}<div><b>🎉 Em đã thuộc hết bộ này!</b><p><button class="btn pri" id="again">Ôn lại từ đầu</button> <a class="btn" href="#/the">Chọn bộ khác</a></p></div></div>`;
+        on("#again", "click", () => { q = cs.slice(); cs.forEach(x => known[x.k] = false); save(); show(); });
+        return;
+      }
+      main.innerHTML = `${top}<button type="button" class="flash" id="flash" aria-live="polite"><span class="front">${R(c.f)}</span><span class="back" hidden>${R(c.b)}</span><small>Bấm để lật thẻ</small></button>
+<div class="row rate" hidden><button class="btn" id="no">🔁 Chưa thuộc</button><button class="btn pri" id="yes">✅ Đã thuộc</button></div>`;
+      on("#flash", "click", () => { const f = main.querySelector("#flash"), back = f.querySelector(".back"); back.hidden = !back.hidden; f.classList.toggle("flipped", !back.hidden); main.querySelector(".rate").hidden = false; });
+      on("#no", "click", () => { known[c.k] = false; q.push(q.shift()); save(); show(); });
+      on("#yes", "click", () => { known[c.k] = true; q.shift(); save(); show(); if (!q.length) confetti(); });
+    };
+    show();
+  }
+  async function gvCards(id) {
+    const all = (await decks()).map(d => Object.assign({}, d));
+    const d = id === "moi" ? { id: "bo" + Date.now().toString(36), grade: "12", title: "", text: "" } : all.find(x => x.id === id);
+    if (!d) {
+      main.innerHTML = `<div class="row sp"><h1>Thẻ công thức</h1><a class="btn pri" href="#/gv/the/moi">+ Thêm bộ thẻ</a></div><p class="mut">Học sinh thấy các bộ này ở mục Thẻ công thức.</p>${all.sort((a, b) => a.grade.localeCompare(b.grade)).map(x => `<div class="card row sp"><div><b>${h(x.title)}</b><br><span class="mut">Toán ${h(x.grade)} · ${cardsOf(x).length} thẻ</span></div><a class="btn" href="#/gv/the/${h(x.id)}">Sửa</a></div>`).join("")}`;
+      return;
+    }
+    main.innerHTML = `<p><a href="#/gv/the">← Các bộ thẻ</a></p><h1>${id === "moi" ? "Thêm bộ thẻ" : "Sửa bộ thẻ"}</h1><form><div class="g2"><label class="f">Tên bộ<input name="ten" required value="${h(d.title)}"></label><label class="f">Khối<select name="grade">${["10", "11", "12"].map(g => `<option ${d.grade === g ? "selected" : ""}>${g}</option>`).join("")}</select></label></div>
+<label class="f">Mỗi dòng một thẻ: mặt trước || mặt sau (công thức đặt giữa hai dấu $)<textarea name="text" rows="12" required placeholder="$\\sin^2 x+\\cos^2 x$ || $1$">${h(d.text)}</textarea></label>
+<div class="row"><button class="btn pri">Lưu bộ thẻ</button>${id === "moi" ? "" : `<button type="button" class="btn" id="del">Xóa bộ này</button>`}</div></form><h2>Xem trước</h2><div id="pv"></div>`;
+    const f = main.querySelector("form"), box = f.elements.text;
+    const preview = () => { const cs = cardsOf({ id: d.id, text: box.value }), bad = box.value.split("\n").filter(x => x.trim()).length - cs.length; main.querySelector("#pv").innerHTML = (bad ? `<p class="tag no">${bad} dòng thiếu || nên bị bỏ qua</p>` : "") + cs.map(c => `<div class="card g2"><div>${R(c.f)}</div><div>${R(c.b)}</div></div>`).join(""); };
+    box.oninput = preview; preview();
+    const store = async list => { await S.set("site", "cards", { decks: list }); toast("Đã lưu."); go("#/gv/the"); };
+    on("form", "submit", async (x, e) => {
+      e.preventDefault();
+      const n = { id: d.id, grade: f.elements.grade.value, title: f.elements.ten.value.trim(), text: box.value };
+      if (!n.title || !cardsOf(n).length) return toast("Cần tên bộ và ít nhất một thẻ đúng dạng.");
+      await store(all.filter(y => y.id !== d.id).concat(n));
+    });
+    if (id !== "moi") delBtn("#del", () => store(all.filter(y => y.id !== d.id)));
+  }
+
+  return { cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
 };
