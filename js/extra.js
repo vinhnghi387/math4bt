@@ -1,4 +1,4 @@
-// Trang chủ, chặng luyện, bản đồ năng lực, trang phụ huynh
+// Trang chủ, chặng luyện, bản đồ năng lực
 window.Extra = function (A) {
   const { S, T, C, main, h, R, on, toast, go, dt, num, qHtml, paper, bindAns, lessonList, loginBtns, bindLogin, delBtn, ck, qr } = A;
   const lines = s => String(s || "").split("\n").map(x => x.split("|").map(y => y.trim())).filter(x => x[0]);
@@ -16,7 +16,7 @@ window.Extra = function (A) {
     main.innerHTML = `<section class="hero split"><div><p class="pill">${h(s.badge)}</p><h1>${h(C.tenWeb)}</h1><p>${h(C.moTa)}</p>${loginBtns()}</div>
 <img src="img/logo.png" alt="Logo ${h(C.tenWeb)}" style="width:220px;max-width:60%;height:auto;aspect-ratio:1;border-radius:28px;background:#fff;padding:8px;box-sizing:border-box;display:block;margin:12px auto 0;flex:none"></section>
 <nav class="jump">${[["gt", "Giới thiệu"], ["thu", "Học thử"], ["lich", "Lịch học"], ["tl", "Tài liệu"], ["lh", "Liên hệ"]].map(([i, t]) => `<button data-j="${i}">${t}</button>`).join("")}</nav>
-<h2 id="gt">Học trên web này em có gì</h2><p>${h(s.about)}</p><div class="g3">${[["Học theo chương", "Lí thuyết, video, tài liệu PDF và bài tập của từng bài."], ["Chặng luyện", "Đi theo con đường từng ô, đạt từ 80% thì ô sáng vàng."], ["Thi online", "Có đồng hồ, chấm tự động, xem lời giải khi được công bố."], ["Bản đồ năng lực", "Thấy bài nào đã vững, bài nào còn yếu."], ["Phụ huynh theo dõi", "Phụ huynh xem điểm bài làm qua link riêng."]].map(([t, d]) => `<div class="card"><h3>${h(t)}</h3><p class="mut">${h(d)}</p></div>`).join("")}</div>
+<h2 id="gt">Học trên web này em có gì</h2><p>${h(s.about)}</p><div class="g3">${[["Học theo chương", "Lí thuyết, video, tài liệu PDF và bài tập của từng bài."], ["Chặng luyện", "Đi theo con đường từng ô, đạt từ 80% thì ô sáng vàng."], ["Thi online", "Có đồng hồ, chấm tự động, xem lời giải khi được công bố."], ["Bản đồ năng lực", "Thấy bài nào đã vững, bài nào còn yếu."]].map(([t, d]) => `<div class="card"><h3>${h(t)}</h3><p class="mut">${h(d)}</p></div>`).join("")}</div>
 <h2 id="thu">Học thử, không cần đăng nhập</h2>${lessonList(L, "#/bai/")}${D.map(d => `<a class="card row sp plain" href="#/chang/${d.id}"><b>${h(d.title)}</b><span class="tag">Chặng luyện</span></a>`).join("")}
 <h2 id="lich">Lịch học</h2>${week}
 <h2 id="tl">Tài liệu miễn phí</h2>${docs.map(([t, u]) => `<a class="card row sp plain" href="${h(u)}" target="_blank" rel="noopener"><b>${h(t)}</b><span class="mut">Mở</span></a>`).join("") || `<p class="mut">Tài liệu đang được cập nhật.</p>`}
@@ -243,22 +243,5 @@ ${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A
     box.innerHTML = `<h2>Bản đồ năng lực</h2><div class="map">${L.filter(l => String(l.grade) === A.khoi()).sort((a, b) => (a.order || 0) - (b.order || 0)).map(l => { const v = sc[l.id], m = v && v.reduce((a, b) => a + b, 0) / v.length; const [c, t] = v == null ? ["", "Chưa làm"] : m >= 8 ? ["ok", "Đã vững"] : m >= 5 ? ["mid", "Cần luyện thêm"] : ["no", "Còn yếu"]; return `<a class="${c}" href="#/bai/${l.id}"><b>${h(l.title)}</b><span>${t}${v ? ", " + num(m.toFixed(1)) : ""}</span></a>`; }).join("")}</div>`;
   }
 
-  // ===== MÃ NGẪU NHIÊN =====
-  const rand = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => "abcdefghjkmnpqrstuvwxyz23456789"[x % 31]).join("");
-  // ===== PHỤ HUYNH =====
-  async function parentLink(uid) {
-    const [u, sub, ex] = await Promise.all([S.get("users", uid), S.list("submissions", [["uid", uid]]), S.list("exams")]);
-    const token = u.parentToken || rand(24), scores = [];
-    for (const e of ex.filter(e => e.revealed)) { const s = sub.find(x => x.examId === e.id && x.status === "done"); if (!s) continue; const [c, k] = await Promise.all([S.get("content", e.id), S.get("keys", e.id)]); scores.push({ title: e.title, score: T.grade(c.questions, k.keys, s.answers).score, at: s.submittedAt }); }
-    await S.set("parents", token, { name: u.name, lop: u.lop, updatedAt: S.SV, scores });
-    await S.set("users", uid, { parentToken: token });
-    const url = location.href.split("#")[0] + "#/ph/" + token;
-    main.innerHTML = `<p><a href="#/gv/hocsinh">Danh sách học sinh</a></p><h1>Link phụ huynh của ${h(u.name)}</h1><div class="card"><label class="f">Gửi link này cho phụ huynh<input readonly value="${h(url)}"></label><div class="row"><button class="pri" id="cp">Sao chép</button><a class="btn" href="#/ph/${token}">Xem thử</a></div><p class="mut">Ai có link đều xem được. Số liệu là tại lúc này; mở lại trang này để cập nhật.</p></div>`;
-    on("#cp", "click", async () => { await navigator.clipboard.writeText(url); toast("Đã sao chép."); });
-  }
-  async function parentView(token) {
-    const p = await S.get("parents", token); if (!p) return main.innerHTML = "<h1>Link không đúng</h1>";
-    main.innerHTML = `<h1>${h(p.name)}, ${h(p.lop)}</h1><p class="mut">Cập nhật lúc ${dt(p.updatedAt)}</p><h2>Điểm bài làm</h2><div class="tw"><table>${p.scores.map(s => `<tr><td>${h(s.title)}</td><td><b>${num(s.score)}</b></td><td>${dt(s.at)}</td></tr>`).join("") || "<tr><td>Chưa có bài nào.</td></tr>"}</table></div>`;
-  }
-  return { board, landing, gvSite, path, drill, gvDrills, skillMap, parentLink, parentView };
+  return { board, landing, gvSite, path, drill, gvDrills, skillMap };
 };

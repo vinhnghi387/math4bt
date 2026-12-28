@@ -82,3 +82,4 @@ body:has(.road){background:#f7efe9 radial-gradient(#e3d5ca 1.5px,transparent 1.5
 .road li.rev i{border-radius:20px;background:#6b5bb0;border-color:#998bce;box-shadow:0 8px 0 #473b80}.road li.rev.done i{background:#f6b91a;border-color:#ffd45c;box-shadow:0 8px 0 #b98a00}.road li.rev div{grid-column:3;justify-self:start;text-align:left}
 @media(min-width:1150px){.note.right{left:auto;right:max(20px,calc(50vw - 610px));bottom:auto;top:45%;transform:rotate(4deg)}}
 .board{max-width:640px;margin:0 auto}.ranks{list-style:none;padding:0}.ranks li{display:flex;gap:14px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 16px;margin-bottom:8px}.ranks li.me{border-color:#c62828;background:#fdeeee}.ranks .pos{width:36px;text-align:center;font-weight:700;font-size:1.2rem;flex:none}.ranks div{flex:1;min-width:0}.ranks small{display:block;color:var(--mut)}.ranks strong{font-size:1.25rem}
+.tw select{min-width:96px}
