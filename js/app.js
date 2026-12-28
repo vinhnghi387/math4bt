@@ -55,8 +55,12 @@
 
   function lessonList(ls, href) {
     if (!ls.length) return `<p class="mut">Chưa có bài nào.</p>`;
-    const g = {}; ls.sort(byOrder).forEach(l => { const k = `Toán ${l.grade}: ${l.chapter}`; (g[k] = g[k] || []).push(l); });
-    return Object.entries(g).map(([k, a]) => `<h2>${h(k)}</h2>` + a.map(l => `<a class="card row sp" style="text-decoration:none;color:inherit" href="${href}${l.id}"><b>${h(l.title)}</b><span class="mut">${[l.video && "Video", l.pdf && "PDF"].filter(Boolean).join(", ")}</span></a>`).join("")).join("");
+    const g = {}, gv = href.startsWith("#/gv/"); ls.sort(byOrder).forEach(l => { const k = `Toán ${l.grade}: ${l.chapter}`; (g[k] = g[k] || []).push(l); });
+    return Object.entries(g).map(([k, a]) => `<h2>${h(k)}</h2><div class="lessons">` + a.map(l => {
+      const v = ytId(l.video), has = [v && "▶ Video", (l.theory || l.theoryFig) && "📖 Lí thuyết", l.pdf && "📄 PDF"].filter(Boolean);
+      const miss = [!v && "video", !(l.theory || l.theoryFig) && "lí thuyết"].filter(Boolean);
+      return `<a class="card lesson" href="${href}${l.id}"><span class="thumb">${v ? `<img src="https://i.ytimg.com/vi/${v}/mqdefault.jpg" alt="" loading="lazy" onerror="this.outerHTML='<i>∑</i>'">` : "<i>∑</i>"}</span><span class="info"><b>${h(l.title)}</b><span>${has.map(x => `<span class="tag">${x}</span>`).join(" ")}</span>${gv ? `<small class="mut">${l.published ? "Đang hiện cho học sinh" : "Bản nháp"}${miss.length ? " · còn thiếu " + miss.join(", ") : ""}</small>` : ""}</span></a>`;
+    }).join("") + `</div>`).join("");
   }
   async function home() {
     if (!user) {
@@ -99,7 +103,8 @@
       if (i === 3 && stu()) await review(main.querySelector("#rv"), ex);
       if (i === 3 && user && !stu()) main.querySelector("#rv").innerHTML = `<p class="mut">Câu sai của học sinh trong lớp sẽ hiện ở đây.</p>`;
     };
-    await draw(step || 0);
+    // chưa chỉ định bước thì mở bước đầu tiên có nội dung
+    await draw(step != null ? +step : (l.theory || l.theoryFig || pdf) || !v ? 0 : 1);
   }
   function examCards(a) {
     if (!a.length) return `<p class="mut">Chưa có bài nào.</p>`;
@@ -243,7 +248,7 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
   async function gvLessons(id) {
     if (id) {
       const l = id === "moi" ? { grade: "12", order: 1, published: true } : await S.get("lessons", id);
-      main.innerHTML = `<p><a href="#/gv/baihoc">Tất cả bài học</a></p><h1>${id === "moi" ? "Thêm bài học" : "Sửa bài học"}</h1><form class="card"><div class="g2"><label class="f">Khối<select name="grade">${["12", "11", "10", "9", "8", "7", "6"].map(x => `<option ${x === String(l.grade) ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Thứ tự<input name="order" type="number" value="${h(l.order)}"></label></div><label class="f">Chương<input name="chapter" required value="${h(l.chapter)}"></label><label class="f">Tên bài<input name="title" required value="${h(l.title)}"></label><label class="f">Link YouTube<input name="video" type="url" value="${h(l.video)}" placeholder="https://youtu.be/…"></label><label class="f">Link PDF (Google Drive, để chế độ ai có link đều xem được)<input name="pdf" type="url" value="${h(l.pdf)}"></label><label class="f">Lí thuyết (gõ công thức trong $…$)<textarea name="theory">${h(l.theory)}</textarea></label><div class="card" id="pv"></div>${ck("published", "Hiện cho học sinh", l.published)}${ck("public", "Bài mở: ai cũng xem được, không cần đăng nhập", l.public)}<div class="row"><button class="pri">Lưu</button>${id !== "moi" ? `<button type="button" class="bad" id="del">Xóa bài</button>` : ""}</div></form>${id !== "moi" ? qr("#/bai/" + id, "Mã QR của bài", "Lưu ảnh này rồi chèn vào phiếu học tập.") : ""}`;
+      main.innerHTML = `<p><a href="#/gv/baihoc">Tất cả bài học</a></p><div class="row sp"><h1>${id === "moi" ? "Thêm bài học" : "Sửa bài học"}</h1>${id === "moi" ? "" : `<a class="btn" href="#/bai/${h(id)}">👀 Xem như học sinh</a>`}</div><form class="card"><div class="g2"><label class="f">Khối<select name="grade">${["12", "11", "10", "9", "8", "7", "6"].map(x => `<option ${x === String(l.grade) ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Thứ tự<input name="order" type="number" value="${h(l.order)}"></label></div><label class="f">Chương<input name="chapter" required value="${h(l.chapter)}"></label><label class="f">Tên bài<input name="title" required value="${h(l.title)}"></label><label class="f">Link YouTube<input name="video" type="url" value="${h(l.video)}" placeholder="https://youtu.be/…"></label><label class="f">Link PDF (Google Drive, để chế độ ai có link đều xem được)<input name="pdf" type="url" value="${h(l.pdf)}"></label><label class="f">Lí thuyết (gõ công thức trong $…$)<textarea name="theory">${h(l.theory)}</textarea></label><div class="card" id="pv"></div>${ck("published", "Hiện cho học sinh", l.published)}${ck("public", "Bài mở: ai cũng xem được, không cần đăng nhập", l.public)}<div class="row"><button class="pri">Lưu</button>${id !== "moi" ? `<button type="button" class="bad" id="del">Xóa bài</button>` : ""}</div></form>${id !== "moi" ? qr("#/bai/" + id, "Mã QR của bài", "Lưu ảnh này rồi chèn vào phiếu học tập.") : ""}`;
       const f = main.querySelector("form"), pv = () => $("#pv").innerHTML = R(f.theory.value) || `<span class="mut">Xem trước lí thuyết</span>`; pv(); f.theory.oninput = pv;
       on("form", "submit", async (_, e) => { e.preventDefault(); const errs = [], fig = /tikzpicture/.test(f.theory.value) ? await window.TikZ.text(f.theory.value, errs, "Lí thuyết") : ""; if (errs.length) return toast(errs[0]); await S.set("lessons", id === "moi" ? null : id, { theoryFig: fig, grade: f.grade.value, order: +f.order.value || 0, chapter: f.chapter.value.trim(), title: f.title.value.trim(), video: f.video.value.trim(), pdf: f.pdf.value.trim(), theory: f.theory.value, published: f.published.checked, public: f.public.checked }); toast("Đã lưu."); go("#/gv/baihoc"); });
       return delBtn("#del", async () => { await S.del("lessons", id); go("#/gv/baihoc"); });

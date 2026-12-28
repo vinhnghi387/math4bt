@@ -400,6 +400,15 @@ $(\ln x)'$ với $x>0$ || $\dfrac{1}{x}$
 $(uv)'$ || $u'v+uv'$
 $\left(\dfrac{u}{v}\right)'$ với $v\ne 0$ || $\dfrac{u'v-uv'}{v^2}$` }
   ];
+  DECKS.push({ id: "hamso10", grade: "10", title: "Hàm số và hàm số bậc hai", text: String.raw`Tập xác định của $y=\dfrac{1}{f(x)}$ || $f(x)\ne 0$
+Tập xác định của $y=\sqrt{f(x)}$ || $f(x)\ge 0$
+Hàm số đồng biến trên $(a;b)$ khi || $x_1<x_2\Rightarrow f(x_1)<f(x_2)$
+Hàm số nghịch biến trên $(a;b)$ khi || $x_1<x_2\Rightarrow f(x_1)>f(x_2)$
+Hoành độ đỉnh của parabol $y=ax^2+bx+c$ || $x_I=-\dfrac{b}{2a}$
+Tung độ đỉnh của parabol || $y_I=-\dfrac{\Delta}{4a}$ với $\Delta=b^2-4ac$
+Trục đối xứng của parabol || Đường thẳng $x=-\dfrac{b}{2a}$
+Parabol quay bề lõm lên trên khi || $a>0$
+Giao điểm của parabol với trục tung || $(0;c)$` });
   const decks = async () => { const d = await S.get("site", "cards"); return (d && d.decks) || DECKS; };
   const cardsOf = d => String(d.text || "").split("\n").map(line => { const i = line.indexOf("||"); if (i < 0) return null; const f = line.slice(0, i).trim(), b = line.slice(i + 2).trim(); if (!f || !b) return null; let n = 0; for (const ch of f) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return { f, b, k: d.id + "_" + n.toString(36) }; }).filter(Boolean);
   async function cards(id) {
@@ -506,6 +515,23 @@ Thay $x=0$: $F(0)=1+0+C=3$ nên $C=2$.
 ---
 Vậy $F(x)=e^x+\sin x+2$.` }
   ];
+  SAMPLES.push(
+    { id: "mau10a", grade: "10", title: "Tìm tập xác định của hàm số", text: String.raw`Tìm tập xác định của hàm số $y=\dfrac{\sqrt{x-1}}{x-3}$.
+---
+Biểu thức dưới căn phải không âm: $x-1\ge 0$, tức là $x\ge 1$.
+---
+Mẫu số phải khác 0: $x-3\ne 0$, tức là $x\ne 3$.
+---
+Kết hợp hai điều kiện: $D=[1;+\infty)\setminus\{3\}$.` },
+    { id: "mau10b", grade: "10", title: "Đỉnh và trục đối xứng của parabol", text: String.raw`Tìm đỉnh và trục đối xứng của parabol $y=x^2-4x+3$.
+---
+Ở đây $a=1$, $b=-4$, $c=3$.
+---
+Hoành độ đỉnh: $x_I=-\dfrac{b}{2a}=2$.
+---
+Tung độ đỉnh: $y_I=2^2-4\cdot 2+3=-1$.
+---
+Vậy đỉnh $I(2;-1)$, trục đối xứng là đường thẳng $x=2$.` });
   const samples = async () => { const d = await S.get("site", "samples"); return (d && d.list) || SAMPLES; };
   const stepsOf = x => String(x.text || "").split(/^\s*---\s*$/m).map(t => t.trim()).filter(Boolean);
   const saveDone = async patch => { if (!A.stu()) return; const P = await progress(); await S.set("progress", A.user().uid, { done: Object.assign({}, P.done, patch), wrong: P.wrong || {} }); };
