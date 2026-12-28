@@ -26,7 +26,7 @@
   const examGrade = (e, lessons) => e.grade || (lessons.find(l => l.id === e.lessonId) || {}).grade || "";
   const inGrade = async list => { const L = await S.list("lessons", [["published", true]]); return list.filter(e => { const g = examGrade(e, L); return !g || String(g) === khoi(); }); };
   function chooseGrade() {
-    main.innerHTML = `<div class="card" style="max-width:420px;margin:0 auto;text-align:center"><h1>Em đang học lớp mấy?</h1><p class="mut">Web sẽ hiện nội dung Toán của lớp em chọn. Em đổi lại được ở góc trên.</p>${["10", "11", "12"].map(k => `<p><button class="pri" data-k="${k}" style="width:100%">Toán ${k}</button></p>`).join("")}</div>`;
+    main.innerHTML = `<div class="card pickg"><h1>Em đang học lớp mấy?</h1><p class="mut">Web sẽ hiện nội dung Toán của lớp em chọn. Em đổi lại được ở góc trên.</p><div class="g3">${[["10", "🌱", "Bắt đầu cấp ba"], ["11", "🚀", "Tăng tốc"], ["12", "🎓", "Về đích"]].map(([k, i, t]) => `<button data-k="${k}"><span>${i}</span><b>Toán ${k}</b><small>${t}</small></button>`).join("")}</div></div>`;
     on("[data-k]", "click", b => { setKhoi(b.dataset.k); route(); });
   }
 
@@ -222,14 +222,16 @@ ${list("bt")}${list("de")}
     const a = all.sort((x, y) => (x.status === "pending" ? 0 : 1) - (y.status === "pending" ? 0 : 1) || x.name.localeCompare(y.name, "vi")), p = a.filter(x => x.status === "pending"), N = { pending: "Chờ duyệt", approved: "Đang học", blocked: "Đã khóa" };
     const names = C2.map(c => c.name), loose = a.filter(u => !names.includes(u.lop));
     const pickClass = u => `<select data-as="${u.id}" aria-label="Xếp lớp cho ${h(u.name)}">${names.includes(u.lop) ? "" : `<option value="" selected>${u.lop && u.lop !== OTHER ? "Em ghi: " + h(u.lop) : "Chưa xếp"}</option>`}${names.map(n => `<option ${n === u.lop ? "selected" : ""}>${h(n)}</option>`).join("")}${names.includes(u.lop) ? `<option value="${OTHER}">Bỏ khỏi lớp</option>` : ""}</select>`;
-    const table = list => list.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điện thoại</th><th>Trạng thái</th><th></th></tr>${list.map(u => `<tr><td><a href="#/gv/hs/${u.id}"><b>${h(u.name)}</b></a><br><small class="mut">${brief(u)}</small><br><small class="mut mail">${h(u.email)}</small></td><td>${pickClass(u)}</td><td>${h(u.sdt || "")}</td><td><span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status]}</span></td><td class="acts"><button data-u="${u.id}" data-v="${u.status === "approved" ? "blocked" : "approved"}">${u.status === "approved" ? "Khóa" : u.status === "blocked" ? "Mở lại" : "Duyệt"}</button> <a class="btn" href="#/gv/hs/${u.id}">Xem, sửa</a></td></tr>`).join("")}</table></div>` : `<p class="mut">Chưa có em nào trong lớp này.</p>`;
+    const table = list => list.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điện thoại</th><th>Trạng thái</th><th></th></tr>${list.map(u => `<tr><td><div class="who"><span class="ava c${(u.name.length + u.name.charCodeAt(0)) % 5}" aria-hidden="true">${h(u.name.trim().split(/\s+/).pop().charAt(0).toUpperCase())}</span><div><a href="#/gv/hs/${u.id}"><b>${h(u.name)}</b></a><br><small class="mut">${brief(u)}</small><br><small class="mut mail">${h(u.email)}</small></div></div></td><td>${pickClass(u)}</td><td>${h(u.sdt || "")}</td><td><span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status]}</span></td><td class="acts"><button data-u="${u.id}" data-v="${u.status === "approved" ? "blocked" : "approved"}">${u.status === "approved" ? "Khóa" : u.status === "blocked" ? "Mở lại" : "Duyệt"}</button> <a class="btn" href="#/gv/hs/${u.id}">Xem, sửa</a></td></tr>`).join("")}</table></div>` : `<p class="mut">Chưa có em nào trong lớp này.</p>`;
     const views = [...C2.map((c, i) => ({ v: "l" + c.name, t: c.name, i, c, list: a.filter(u => u.lop === c.name) })), ...(loose.length ? [{ v: "loose", t: "Chưa xếp lớp", list: loose }] : []), ...(p.length ? [{ v: "cho", t: "Đang chờ duyệt", list: p }] : []), { v: "all", t: "Tất cả học sinh", list: a }];
     const cur = views.find(x => x.v === lopXem) || views.find(x => x.v === "cho") || views[0]; lopXem = cur.v;
     main.innerHTML = `<div class="row sp"><h1>Học sinh (${a.length})</h1>${p.length ? `<button class="pri" id="all">Duyệt cả ${p.length} em đang chờ</button>` : ""}</div>
-<label class="f">Chọn lớp<select id="lx">${views.map(x => `<option value="${h(x.v)}" ${x === cur ? "selected" : ""}>${h(x.t)} (${x.list.length} em)</option>`).join("")}</select></label>
+<div class="tiles"><div class="card stat"><b>${a.filter(u => u.status === "approved").length}</b>đang học</div><div class="card stat ${p.length ? "hot" : ""}"><b>${p.length}</b>chờ duyệt</div><div class="card stat"><b>${C2.length}</b>lớp</div><div class="card stat"><b>${loose.length}</b>chưa xếp lớp</div></div>
+<div class="g2"><label class="f">Tìm học sinh<input id="tim" type="search" placeholder="Gõ tên, điện thoại hoặc email"></label><label class="f">Chọn lớp<select id="lx">${views.map(x => `<option value="${h(x.v)}" ${x === cur ? "selected" : ""}>${h(x.t)} (${x.list.length} em)</option>`).join("")}</select></label></div>
 <div class="row sp"><h2>${h(cur.t)} <span class="mut">${cur.c ? "Toán " + h(cur.c.grade) + " · " : ""}${cur.list.length} em</span></h2>${cur.c ? `<button class="bad" data-rm="${cur.i}">Xóa lớp</button>` : ""}</div>
 ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa chỉ web cho lớp để các em đăng nhập.</p>`}
 <details style="margin-top:16px" ${C2.length ? "" : "open"}><summary><b>+ Tạo lớp mới</b></summary><form class="card" id="nc"><div class="g2"><label class="f">Tên lớp<input name="n" required maxlength="60" placeholder="12A10"></label><label class="f">Khối<select name="g"><option>12</option><option>11</option><option>10</option></select></label></div><button class="pri">Tạo lớp</button></form></details>`;
+    on("#tim", "input", el => { const q = el.value.trim().toLowerCase(); main.querySelectorAll("table tr").forEach((r, i) => { if (i) r.hidden = !r.textContent.toLowerCase().includes(q); }); });
     on("#lx", "change", el => { lopXem = el.value; gvStudents(); });
     const saveClasses = list => S.set("site", "classes", { list });
     on("#nc", "submit", async (f, e) => { e.preventDefault(); const n = f.n.value.trim(); if (!n || n === OTHER) return toast("Đặt tên lớp khác nhé."); if (names.includes(n)) return toast("Đã có lớp này."); await saveClasses([...C2, { name: n, grade: f.g.value }]); lopXem = "l" + n; gvStudents(); });
@@ -336,7 +338,7 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
       if (a === "bai") return await lesson(b);
       if (user && !user.teacher && !stu()) return await waiting();
       if (!user) return await home();
-      if (stu() && !khoi() && ["", "chang", "thi", "onlai", "xephang", "luyenthi"].includes(a || "") && !b) return chooseGrade();
+      if (stu() && !khoi() && ["", "chang", "bt", "thi", "onlai", "xephang", "luyenthi"].includes(a || "") && !b) return chooseGrade();
       if (a === "xephang") return await X.board();
       if (a === "lam") return await take(b);
       if (a === "the") return await X.cards(b);

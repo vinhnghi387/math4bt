@@ -23,7 +23,8 @@ service cloud.firestore {
       allow read, write: if teacher();
       allow get: if request.auth != null && me() == uid;
       allow create: if request.auth != null && me() == uid
-        && request.resource.data.keys().hasOnly(['name', 'lop', 'email', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['name', 'lop', 'sdt', 'email', 'status', 'createdAt'])
+        && request.resource.data.get('sdt', '') is string && request.resource.data.get('sdt', '').size() < 20
         && request.resource.data.status == 'pending'
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.name is string && request.resource.data.name.size() < 100
@@ -101,6 +102,17 @@ service cloud.firestore {
     }
     // Phụ huynh: mở được khi có đúng link, không liệt kê được
     match /parents/{token} { allow get: if true; allow write, list: if teacher(); }
+    // Bảng xếp hạng: học sinh đã duyệt xem được, chỉ sửa được dòng của chính mình
+    match /rank/{uid} {
+      allow read, write: if teacher();
+      allow read: if approved();
+      allow create, update: if approved() && me() == uid
+        && request.resource.data.keys().hasOnly(['name', 'lop', 'grade', 'xp', 'de', 'bt'])
+        && request.resource.data.name == doc_('users', me()).name
+        && request.resource.data.lop == doc_('users', me()).lop
+        && request.resource.data.xp is int && request.resource.data.xp >= 0
+        && request.resource.data.de is number && request.resource.data.bt is number;
+    }
     match /qa/{id} {
       allow read, write: if teacher();
       allow read: if request.auth != null && resource.data.uid == me();
