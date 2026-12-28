@@ -80,13 +80,14 @@ window.Extra = function (A) {
         return `<li class="rev${P.done[id] ? " done" : ""} s${a.length % 4}"><a href="#/chang/${id}"><i><span>↻</span></i><div><b>Ôn bài</b><small>Trộn câu cả bài</small></div></a></li>`;
       };
       main.innerHTML = `<div class="road"><header class="rhead"><a class="back" href="${home}" aria-label="Quay lại">←</a><div><h1><img src="img/icon.png" alt="">Luyện Toán BT</h1><p>Toán ${h(g)} · ${count(basic)}/${basic.length} ô${adv.length ? ` · nâng cao ${count(adv)}/${adv.length}` : ""}</p></div><span class="pc">⚡ ${pc}%</span></header>
-${A.stu() ? `<p class="gamebar"><span>🔥 ${streak(game(P))} ngày</span><span>${game(P).xp} XP</span></p>` : ""}${A.user() && (boss || A.stu()) ? `<p><a class="btn" href="#/xephang">🏆 Xếp hạng</a></p>` : ""}
+${A.stu() ? `<p class="gamebar"><span>🔥 ${streak(game(P))} ngày</span><span>${xpOf(P, all)} XP</span></p>` : ""}${A.user() && (boss || A.stu()) ? `<p><a class="btn" href="#/xephang">🏆 Xếp hạng</a></p>` : ""}
 ${boss ? `<p class="row"><a class="btn pri" href="#/gv/chang/moi">+ Thêm chặng</a><span class="mut">Bấm ô tròn để chơi thử, bấm ✎ Sửa để sửa.</span></p>` : ""}
 <div class="tabs">${grades.map(x => `<button data-g="${h(x)}" class="${x === g ? "on" : ""}">Toán ${h(x)}</button>`).join("")}</div>
 <div class="topics">${topics.map((x, n) => { const a = G.filter(d => tp(d) === x); return `<button data-t="${n}" class="${x === t ? "on" : ""}"><small>CHỦ ĐỀ ${n + 1}</small><b>${h(x)}</b><u><s style="width:${count(a) / a.length * 100}%"></s></u></button>`; }).join("")}</div>
 ${boss && t !== undefined ? `<p><button class="mng" data-mt>✎ Sửa / xóa chủ đề “${h(t)}”</button></p>` : ""}
 ${A.user() ? "" : `<div class="card">Em đang <b>học thử</b>. Muốn học hết các ô? Đã là học sinh của ${h(C.goiLa)} thì <a href="#/">đăng nhập</a>.</div>`}
 <p class="mut">Em vào ô nào cũng được. Mới bắt đầu thì đi theo con đường: ô <b style="color:#c62828">đỏ</b> là ô nên học tiếp, ô đạt từ 80% sáng <b style="color:#b98a00">vàng</b>, ô hình thoi là nâng cao.</p>
+<p class="mut">Cách tính điểm: mỗi ô tối đa 50 điểm (nâng cao 75). Lần làm đầu tính trọn, làm lại chỉ tính một nửa phần tiến bộ.</p>
 ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class="ribbon c${n % 5}"><small>${x === "Khởi động" ? "KHỞI ĐỘNG" : "BÀI " + secs.slice(0, n + 1).filter(y => y !== "Khởi động").length} · ${count(a.filter(d => !d.advanced))}/${a.filter(d => !d.advanced).length}${a.some(d => d.advanced) ? ` · nâng cao ${count(a.filter(d => d.advanced))}/${a.filter(d => d.advanced).length}` : ""}</small><b>${h(x)}</b></div>${boss ? `<p><button class="mng" data-ms="${n}">✎ Sửa / xóa bài này</button></p>` : ""}<ol class="c${n % 5}">${a.map(node).join("")}${review(x, a)}</ol>`; }).join("") || `<p class="card">Chưa có chặng nào cho Toán ${h(g)}.</p>`}
 <svg class="note" viewBox="0 0 200 170" aria-hidden="true"><path d="M20 105H185M55 155V15" stroke="#8b919c" stroke-width="2" fill="none"/><path d="M38 150C50 20 75 30 100 75S140 150 172 22" stroke="#c62828" stroke-width="4" fill="none"/><circle cx="66" cy="49" r="6" fill="#f6c343"/><circle cx="130" cy="116" r="6" fill="#f6c343"/><text x="74" y="38">CĐ</text><text x="136" y="136">CT</text></svg>
 <svg class="note right" viewBox="0 0 200 170" aria-hidden="true"><g fill="#f6dada" stroke="#c62828" stroke-width="2"><path d="M20 150V90h27v60zM47 150V55h27v95zM74 150V25h27v125zM101 150V40h27v110zM128 150V80h27v70zM155 150V118h27v32z"/></g><path d="M33 90L60 55L87 25L114 40L141 80L168 118" stroke="#14224a" stroke-width="3" fill="none"/></svg></div>`;
@@ -116,6 +117,15 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
   const day = back => new Date(Date.now() - back * 864e5).toLocaleDateString("sv-SE");
   const game = P => (P.done || {})._game || { xp: 0, streak: 0, day: "" };
   const streak = G => G.day === day(0) || G.day === day(1) ? G.streak : 0;
+  // Điểm chặng: tối đa 50 (nâng cao 75). Lần đầu tính trọn, làm lại chỉ tính một nửa phần tiến bộ.
+  const pointsOf = (d, first, best) => { const n = d.questions.length, max = d.advanced ? 75 : 50, a = Math.min(first, n) / n, b = Math.min(Math.max(first, best), n) / n; return Math.round(max * (a + (b - a) / 2)); };
+  // Tổng điểm chặng của một em. Lượt chơi cũ chưa lưu lần đầu thì quy đổi từ lần làm tốt nhất.
+  function xpOf(P, D) {
+    const G = game(P || {}), pts = G.pts || {}, first = G.first || {}, best = G.best || {};
+    let sum = Object.keys(pts).reduce((t, id) => t + pts[id], 0);
+    for (const d of D) if (pts[d.id] == null && best[d.id] != null) sum += pointsOf(d, first[d.id] != null ? first[d.id] : best[d.id], best[d.id]);
+    return sum;
+  }
   let audio;
   const beep = ok => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); (ok ? [660, 880] : [240, 180]).forEach((f, i) => { const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + i * .12; o.frequency.value = f; v.gain.setValueAtTime(.12, t); v.gain.exponentialRampToValueAtTime(.001, t + .18); o.connect(v).connect(audio.destination); o.start(t); o.stop(t + .2); }); } catch (e) {} };
 
@@ -123,7 +133,25 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
     const [D, P] = await Promise.all([drills(), progress()]); const rev = id.startsWith("on~"), d = rev ? reviewDrill(D, id) : D.find(x => x.id === id);
     if (!d) return go("#/chang");
     const total = d.questions.length, queue = d.questions.map((_, i) => i), missed = new Set();
-    let solved = 0, combo = 0, xp = 0, ans = {};
+    let solved = 0, combo = 0, xp = 0, ans = {}, right = 0;
+    const scored = A.stu() && !rev, old = game(P);
+    const had = (old.best || {})[id], known = (old.first || {})[id] != null ? old.first[id] : had; // undefined = chưa chơi bao giờ
+    const before = (old.pts || {})[id] != null ? old.pts[id] : had != null ? pointsOf(d, known, had) : known != null ? pointsOf(d, known, known) : 0;
+    let saving = Promise.resolve();
+    const gameWith = (first, best) => {
+      const G = Object.assign({ xp: 0, streak: 0, day: "" }, game(P));
+      G.first = Object.assign({}, G.first, { [id]: first });
+      if (best != null) G.best = Object.assign({}, G.best, { [id]: best });
+      G.pts = Object.assign({}, G.pts, { [id]: Math.max(before, pointsOf(d, first, best != null ? best : had || 0)) });
+      G.xp = xpOf({ done: { _game: G } }, D);
+      return G;
+    };
+    const keep = () => {
+      if (!scored || known != null) return;
+      P.done = Object.assign({}, P.done, { _game: gameWith(right) });
+      const done = P.done;
+      saving = saving.then(() => S.set("progress", A.user().uid, { done, wrong: P.wrong || {} })).catch(() => {});
+    };
     main.innerHTML = `<div class="duo" tabindex="-1"><header><button class="x" aria-label="Thoát">✕</button><div class="prog"><i></i></div><b class="count"></b></header><div class="stage"></div><footer></footer><a class="calc" data-calc href="https://vinacalapp.pages.dev/" target="_blank" rel="noopener">🧮 Máy tính</a></div>`;
     const box = main.querySelector(".duo"), stage = box.querySelector(".stage"), foot = box.querySelector("footer");
     const top = () => { box.querySelector(".prog i").style.width = solved / total * 100 + "%"; box.querySelector(".count").textContent = Math.min(solved + 1, total) + "/" + total; };
@@ -148,8 +176,9 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
     function check(peek) {
       const n = queue[0], q = d.questions[n], k = d.keys[n], ok = !peek && T.grade([q], [k], ans).per[0].ok;
       queue.shift(); solved++; // mỗi câu làm một lần
-      if (ok) { combo++; xp += 10; }
+      if (ok) { combo++; right++; }
       else { missed.add(n); combo = 0; }
+      keep();
       if (!peek) beep(ok);
       top(); box.querySelector(".count").textContent = solved + "/" + total;
       stage.innerHTML = `<p class="kind">${h(d.title)}</p>${qHtml(q, 0, peek ? undefined : ans[0], k)}`;
@@ -160,20 +189,23 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
       foot.querySelector(".go").focus();
     }
     async function win() {
-      const first = total - missed.size, pass = first >= PASS * total; if (!missed.size) xp += 10;
+      const got = total - missed.size, pass = got >= PASS * total;
       let G = game(P);
       if (A.stu()) {
-        const best = Object.assign({}, G.best), had = best[id];
-        xp = Math.max(0, first - (had || 0)) * 10 + (first === total && !(had >= total) ? 10 : 0);
-        best[id] = Math.max(first, had || 0);
-        G = { xp: G.xp + xp, streak: G.day === day(0) ? G.streak : streak(G) + 1, day: day(0), best };
+        await saving;
+        const day0 = day(0), run = G.day === day0 ? G.streak : streak(G) + 1;
+        if (!rev) {
+          G = gameWith(known != null ? known : got, Math.max(got, had || 0));
+          xp = G.pts[id] - before;
+        } else G = Object.assign({ xp: 0 }, G);
+        Object.assign(G, { streak: run, day: day0 });
         try { await S.set("progress", A.user().uid, { done: Object.assign({}, P.done, pass || P.done[id] ? { [id]: true } : {}, { _game: G }), wrong: Object.assign({}, P.wrong, rev ? {} : { [id]: [...missed] }) }); }
         catch (e) { toast("Chưa lưu được kết quả, em kiểm tra mạng nhé."); }
         syncRank().catch(() => {});
-      }
+      } else if (!rev) xp = pointsOf(d, got, got);
       stage.innerHTML = `<div class="end"><div class="big">${pass ? "🏆" : "💪"}</div><h1>${pass ? "Qua chặng rồi!" : "Hoàn thành!"}</h1>
-<div class="stats"><div><small>ĐIỂM XP</small><b>+${xp}</b></div><div><small>ĐÚNG</small><b>${Math.round(first / total * 100)}%</b></div>${A.stu() ? `<div><small>CHUỖI NGÀY</small><b>🔥 ${G.streak}</b></div>` : ""}</div>
-${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A.stu() ? "" : `<p class="mut">Chơi thử: kết quả không được lưu.</p>`}</div>`;
+<div class="stats"><div><small>ĐIỂM XP</small><b>+${xp}</b></div><div><small>ĐÚNG</small><b>${Math.round(got / total * 100)}%</b></div>${A.stu() ? `<div><small>CHUỖI NGÀY</small><b>🔥 ${G.streak}</b></div>` : ""}</div>
+${rev ? `<p class="mut">Ôn bài để nhớ lâu, không tính điểm.</p>` : ""}${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A.stu() ? "" : `<p class="mut">Chơi thử: kết quả không được lưu.</p>`}</div>`;
       foot.className = ""; foot.innerHTML = `<div class="acts"><button class="go">Kết thúc</button>${pass ? "" : `<button class="see">Làm lại</button>`}</div>`;
       foot.querySelector(".go").onclick = () => go("#/chang");
       if (!pass) foot.querySelector(".see").onclick = () => drill(id);
@@ -210,7 +242,7 @@ ${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A
 
   // ===== BẢNG XẾP HẠNG =====
   // rank/{uid} = { name, lop, grade, xp, de, bt }: xp = chặng luyện, de = tổng điểm đề thi, bt = tổng điểm bài tập
-  const total = r => Math.round(r.xp + (r.de + r.bt) * 10);
+  const total = r => Math.round(r.xp + r.bt * 10); // đề thi xếp ở tab riêng
   async function scoreOf(exams, subs, cache) {
     let de = 0, bt = 0;
     for (const e of exams.filter(e => e.revealed)) {
@@ -225,16 +257,16 @@ ${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A
   async function syncRank() {
     if (!A.stu()) return;
     const uid = A.user().uid, u = A.prof();
-    const [P, E, subs] = await Promise.all([progress(), S.list("exams", [["published", true]]), S.list("submissions", [["uid", uid]])]);
-    await S.set("rank", uid, Object.assign({ name: u.name, lop: u.lop, grade: A.khoi(), xp: game(P).xp }, await scoreOf(E, subs, {})));
+    const [P, E, subs, D] = await Promise.all([progress(), S.list("exams", [["published", true]]), S.list("submissions", [["uid", uid]]), drills()]);
+    await S.set("rank", uid, Object.assign({ name: u.name, lop: u.lop, grade: A.khoi(), xp: xpOf(P, D) }, await scoreOf(E, subs, {})));
   }
   // Giáo viên mở bảng là tính lại cho cả lớp từ bài nộp thật
   async function syncAll() {
-    const [users, E, subs, prog, old, cl] = await Promise.all([S.list("users"), S.list("exams"), S.list("submissions"), S.list("progress"), S.list("rank"), S.get("site", "classes")]);
+    const [users, E, subs, prog, old, cl, D] = await Promise.all([S.list("users"), S.list("exams"), S.list("submissions"), S.list("progress"), S.list("rank"), S.get("site", "classes"), S.list("drills")]);
     const cache = {}, ok = users.filter(u => u.status === "approved");
     for (const u of ok) {
       const c = ((cl && cl.list) || []).find(c => c.name === u.lop), was = old.find(r => r.id === u.id), p = prog.find(x => x.id === u.id);
-      await S.set("rank", u.id, Object.assign({ name: u.name, lop: u.lop, grade: String((c && c.grade) || (was && was.grade) || ""), xp: game(p || {}).xp }, await scoreOf(E, subs.filter(s => s.uid === u.id), cache)));
+      await S.set("rank", u.id, Object.assign({ name: u.name, lop: u.lop, grade: String((c && c.grade) || (was && was.grade) || ""), xp: xpOf(p, D) }, await scoreOf(E, subs.filter(s => s.uid === u.id), cache)));
     }
     await Promise.all(old.filter(r => !ok.some(u => u.id === r.id)).map(r => S.del("rank", r.id)));
   }
@@ -246,7 +278,7 @@ ${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A
     try { await (boss ? syncAll() : syncRank()); R = await S.list("rank"); }
     catch (e) { return main.innerHTML = `<h1>Bảng xếp hạng</h1><p class="card">${boss ? "Chưa đọc được bảng xếp hạng. Thầy/cô hãy dán luật mới (firestore.rules) vào Firebase rồi bấm Publish." : "Bảng xếp hạng chưa sẵn sàng, em quay lại sau nhé."}</p>`; }
     const me = boss ? "" : A.user().uid, mine = R.find(r => r.id === me);
-    const groups = boss ? [["", "Tất cả"], ...["12", "11", "10"].map(g => ["k" + g, "Toán " + g]), ...[...new Set(R.map(r => r.lop))].sort().map(l => ["l" + l, l])] : [["l" + mine.lop, "Lớp em"], ["k" + mine.grade, "Khối " + mine.grade]];
+    const groups = boss ? [...[...new Set(R.map(r => r.lop))].sort().map(l => ["l" + l, l]), ...["12", "11", "10"].map(g => ["k" + g, "Toán " + g]), ["", "Tất cả"]] : [["l" + mine.lop, "Lớp em"], ["k" + mine.grade, "Khối " + mine.grade]];
     const T2 = [["tong", "Tổng", total], ["xp", "Chặng luyện", r => r.xp], ["de", "Đề thi", r => r.de], ["bt", "Bài tập", r => r.bt]];
     const draw = () => {
       if (!groups.some(x => x[0] === scope)) scope = groups[0][0];
@@ -257,7 +289,7 @@ ${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A
 <div class="row">${T2.map(([k, t]) => `<button data-tab="${k}" class="${k === tab ? "pri" : ""}">${t}</button>`).join("")}</div>
 <label class="f" style="margin-top:10px">Xem theo<select id="scope">${groups.map(([v, t]) => `<option value="${h(v)}" ${v === scope ? "selected" : ""}>${h(t)}</option>`).join("")}</select></label>
 <ol class="ranks">${L.map(r => { const n = place(r), v = val(r); return `<li class="${r.id === me ? "me" : ""}"><span class="pos">${v > 0 && n <= 3 ? ["🥇", "🥈", "🥉"][n - 1] : n}</span><div><b>${h(r.name)}${r.id === me ? " (em)" : ""}</b><small>${h(r.lop)}</small></div><strong>${tab === "de" || tab === "bt" ? num(v) : v}</strong></li>`; }).join("") || `<li><div>Chưa có ai trong bảng.</div></li>`}</ol>
-<p class="mut">Tổng = XP chặng luyện + 10 × (điểm đề thi + điểm bài tập). Đề và bài tập chỉ được tính sau khi ${h(C.goiLa.toLowerCase())} công bố đáp án.</p></div>`;
+<p class="mut">Tổng = XP chặng luyện + 10 × điểm bài tập; đề thi xếp ở tab riêng. Mỗi chặng tối đa 50 XP (nâng cao 75), làm lại chỉ tính một nửa phần tiến bộ. Đề và bài tập chỉ được tính sau khi ${h(C.goiLa.toLowerCase())} công bố đáp án.</p></div>`;
       on("[data-tab]", "click", b => { tab = b.dataset.tab; draw(); });
       on("#scope", "change", s => { scope = s.value; draw(); });
     };
@@ -276,5 +308,5 @@ ${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A
     box.innerHTML = `<h2>Bản đồ năng lực</h2><div class="map">${L.filter(l => String(l.grade) === A.khoi()).sort((a, b) => (a.order || 0) - (b.order || 0)).map(l => { const v = sc[l.id], m = v && v.reduce((a, b) => a + b, 0) / v.length; const [c, t] = v == null ? ["", "Chưa làm"] : m >= 8 ? ["ok", "Đã vững"] : m >= 5 ? ["mid", "Cần luyện thêm"] : ["no", "Còn yếu"]; return `<a class="${c}" href="#/bai/${l.id}"><b>${h(l.title)}</b><span>${t}${v ? ", " + num(m.toFixed(1)) : ""}</span></a>`; }).join("")}</div>`;
   }
 
-  return { board, landing, gvSite, path, drill, gvDrills, skillMap };
+  return { xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
 };
