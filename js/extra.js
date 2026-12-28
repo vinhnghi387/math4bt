@@ -594,5 +594,44 @@ Vậy $F(x)=e^x+\sin x+2$.` }
     });
   }
 
-  return { sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
+  // ===== THỐNG KÊ CHO GIÁO VIÊN (chỉ đọc) =====
+  let lopTK = "";
+  async function gvStats() {
+    const [users, prog, subs, E, L, D, cl] = await Promise.all([S.list("users"), S.list("progress"), S.list("submissions"), S.list("exams", [["published", true]]), S.list("lessons"), drills(), S.get("site", "classes")]);
+    const classes = (cl && cl.list) || [];
+    const draw = () => {
+      const c = classes.find(x => x.name === lopTK);
+      const us = users.filter(u => u.status === "approved" && (!c || u.lop === c.name)).sort((a, b) => a.name.localeCompare(b.name, "vi"));
+      const P = id => ((prog.find(p => p.id === id) || {}));
+      // lần học gần nhất: chơi chặng hoặc nộp bài
+      const last = u => { const d = ((P(u.id).done || {})._game || {}).day; return Math.max(d ? new Date(d + "T00:00").getTime() : 0, ...subs.filter(s => s.uid === u.id).map(s => +s.submittedAt || +s.startedAt || 0)); };
+      const midnight = new Date().setHours(0, 0, 0, 0), ago = t => Math.max(0, Math.ceil((midnight - t) / 864e5));
+      const seen = us.map(u => ({ u, t: last(u) })), active = seen.filter(x => x.t && ago(x.t) < 7).length, never = seen.filter(x => !x.t).length;
+      const idle = seen.filter(x => !x.t || ago(x.t) >= 7).sort((a, b) => a.t - b.t);
+      // câu nhiều em sai, tính theo lần chơi gần nhất của từng em
+      const hard = [];
+      D.forEach(d => {
+        const played = us.filter(u => Array.isArray((P(u.id).wrong || {})[d.id]));
+        if (!played.length) return;
+        d.questions.forEach((q, i) => { const n = played.filter(u => P(u.id).wrong[d.id].includes(i)).length; if (n) hard.push({ d, q, i, n, all: played.length }); });
+      });
+      hard.sort((a, b) => b.n / b.all - a.n / a.all || b.n - a.n);
+      const gradeOf = e => String(e.grade || (L.find(l => l.id === e.lessonId) || {}).grade || "");
+      const works = E.slice().sort((a, b) => (b.openAt || 0) - (a.openAt || 0)).map(e => {
+        const g = gradeOf(e), need = us.filter(u => { const k = String((classes.find(x => x.name === u.lop) || {}).grade || ""); return !g || !k || g === k; });
+        const miss = need.filter(u => !subs.some(s => s.examId === e.id && s.uid === u.id && s.status === "done"));
+        return { e, need: need.length, miss };
+      }).filter(w => w.need);
+      const who = u => `<a href="#/gv/hs/${u.id}">${h(u.name)}</a>`;
+      main.innerHTML = `<h1>Thống kê</h1><label class="f">Chọn lớp<select id="tk"><option value="">Tất cả học sinh</option>${classes.map(x => `<option value="${h(x.name)}" ${x === c ? "selected" : ""}>${h(x.name)}</option>`).join("")}</select></label>
+<div class="g3"><div class="card stat"><b>${us.length}</b>em đang học</div><div class="card stat"><b>${active}</b>có học trong 7 ngày</div><div class="card stat"><b>${never}</b>chưa làm gì</div></div>
+<h2>Cần nhắc <span class="mut">${idle.length} em nghỉ từ 7 ngày hoặc chưa bắt đầu</span></h2>${idle.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Lần học gần nhất</th><th>Điện thoại</th></tr>${idle.map(x => `<tr><td>${who(x.u)}</td><td>${h(x.u.lop || "")}</td><td>${x.t ? ago(x.t) + " ngày trước" : "Chưa làm gì"}</td><td>${h(x.u.sdt || "")}</td></tr>`).join("")}</table></div>` : `<p class="card">Cả lớp đều có học trong tuần. 🎉</p>`}
+<h2>Câu nhiều em làm sai</h2>${hard.length ? hard.slice(0, 8).map(x => `<div class="card"><div class="row sp"><b>${h(x.d.title)} · câu ${x.i + 1}</b><span class="tag no">${x.n}/${x.all} em sai</span></div><div>${R(x.q.text)}</div></div>`).join("") : `<p class="mut">Chưa có dữ liệu. Phần này hiện ra khi học sinh chơi chặng luyện.</p>`}
+<h2>Bài chưa nộp</h2>${works.length ? works.map(w => `<details class="card"><summary><b>${h(w.e.title)}</b> · đã nộp ${w.need - w.miss.length}/${w.need}</summary><p>${w.miss.length ? w.miss.map(who).join(", ") : "Đã nộp đủ."}</p></details>`).join("") : `<p class="mut">Chưa có bài tập hay đề thi nào.</p>`}`;
+      main.querySelector("#tk").onchange = e => { lopTK = e.target.value; draw(); };
+    };
+    draw();
+  }
+
+  return { gvStats, sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
 };

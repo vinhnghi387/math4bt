@@ -143,3 +143,6 @@ body.student main,body.student #notice{margin-left:0}body.student main{padding-b
 @media(max-width:640px){.road{overflow-x:clip}}
 body.student>a[data-calc]{display:none}body.student .bar{top:64px}body.student .q{scroll-margin-top:140px}
 @media(max-width:860px){body.student nav a{order:5}body.student nav a[href="#/"]{order:1}body.student nav a[href="#/chang"]{order:2}body.student nav a[href="#/bt"]{order:3}body.student nav a[href="#/thi"]{order:4}}
+.stat{text-align:center;margin:0}.stat b{display:block;font-size:2rem;color:var(--board)}details.card summary{cursor:pointer}details.card a{white-space:nowrap}
+td.acts{white-space:nowrap}td.acts>*{margin-right:4px}.mail{overflow-wrap:anywhere}
+body.student table tr:hover td{background:#f6faf8}body.student .tw{border:1px solid var(--line);border-radius:14px;background:#fff}
