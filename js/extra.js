@@ -210,6 +210,7 @@ ${rev ? `<p class="mut">Ôn bài để nhớ lâu, không tính điểm.</p>` : 
       foot.querySelector(".go").onclick = () => go("#/chang");
       if (!pass) foot.querySelector(".see").onclick = () => drill(id);
       beep(true);
+      if (pass) confetti();
     }
     ask();
   }
@@ -308,5 +309,63 @@ ${rev ? `<p class="mut">Ôn bài để nhớ lâu, không tính điểm.</p>` : 
     box.innerHTML = `<h2>Bản đồ năng lực</h2><div class="map">${L.filter(l => String(l.grade) === A.khoi()).sort((a, b) => (a.order || 0) - (b.order || 0)).map(l => { const v = sc[l.id], m = v && v.reduce((a, b) => a + b, 0) / v.length; const [c, t] = v == null ? ["", "Chưa làm"] : m >= 8 ? ["ok", "Đã vững"] : m >= 5 ? ["mid", "Cần luyện thêm"] : ["no", "Còn yếu"]; return `<a class="${c}" href="#/bai/${l.id}"><b>${h(l.title)}</b><span>${t}${v ? ", " + num(m.toFixed(1)) : ""}</span></a>`; }).join("")}</div>`;
   }
 
-  return { xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
+  // ===== TỔNG QUAN HỌC SINH VÀ DANH SÁCH BÀI SINH ĐỘNG =====
+  // Linh vật riêng của web: bạn cú đội mũ cử nhân
+  const OWL = `<svg class="owl" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="72" rx="38" ry="40" fill="#2c6a59"/><ellipse cx="60" cy="84" rx="24" ry="24" fill="#f7e7c1"/><circle cx="45" cy="55" r="15" fill="#fff"/><circle cx="75" cy="55" r="15" fill="#fff"/><circle cx="47" cy="57" r="6" fill="#18302a"/><circle cx="73" cy="57" r="6" fill="#18302a"/><path d="M53 68h14l-7 10z" fill="#f6b91a"/><path d="M60 12 100 28 60 44 20 28z" fill="#14224a"/><path d="M96 30v18" stroke="#f6b91a" stroke-width="3"/><circle cx="96" cy="50" r="4" fill="#f6b91a"/></svg>`;
+  async function mine() {
+    const uid = A.user().uid;
+    const [L, E, subs, P, D] = await Promise.all([S.list("lessons", [["published", true]]), S.list("exams", [["published", true]]), S.list("submissions", [["uid", uid]]), progress(), drills()]);
+    const k = String(A.khoi()), now = Date.now();
+    const works = E.map(e => {
+      const l = L.find(x => x.id === e.lessonId), g = String(e.grade || (l && l.grade) || ""), s = subs.find(x => x.examId === e.id);
+      const state = s && s.status === "done" ? "done" : e.closeAt && now > e.closeAt ? "late" : s ? "doing" : "new";
+      return { e, s, g, state, lesson: l ? l.title : "", kind: e.kind || (e.lessonId ? "bt" : "de") };
+    }).filter(w => !w.g || w.g === k).sort((a, b) => (b.e.openAt || 0) - (a.e.openAt || 0));
+    // điểm chỉ hiện khi đã công bố đáp án
+    await Promise.all(works.filter(w => w.state === "done" && w.e.revealed).map(async w => { try { const [c, key] = await Promise.all([S.get("content", w.e.id), S.get("keys", w.e.id)]); w.score = T.grade(c.questions, key.keys, w.s.answers).score; } catch (x) {} }));
+    return { works, P, D: D.filter(d => gr(d) === k) };
+  }
+  const STATE = { new: ["Chưa làm", ""], doing: ["Đang làm", "warn"], done: ["Đã nộp", "ok"], late: ["Hết hạn", "no"] };
+  const workCard = w => {
+    const e = w.e, soon = e.openAt > Date.now();
+    return `<div class="card work ${w.state}" data-state="${w.state}" data-name="${h(e.title.toLowerCase())}"><small>${h(w.lesson || (w.kind === "bt" ? "Bài tập" : "Đề thi"))}</small><h3>${h(e.title)}</h3><p class="mut">${e.count} câu · ${e.minutes ? e.minutes + " phút" : "không giới hạn giờ"}${soon ? " · mở lúc " + dt(e.openAt) : ""}${e.closeAt ? " · hạn " + dt(e.closeAt) : ""}</p><div class="row sp"><span><span class="tag ${STATE[w.state][1]}">${STATE[w.state][0]}</span>${w.score != null ? ` <span class="tag ok">${num(w.score)} điểm</span>` : ""}</span><a class="btn ${w.state === "done" || w.state === "late" ? "" : "pri"}" href="#/lam/${e.id}">${w.state === "done" ? "Xem lại" : w.state === "doing" ? "Làm tiếp" : w.state === "late" ? "Xem" : soon ? "Phòng chờ" : "Vào bài"}</a></div></div>`;
+  };
+  const meter = (done, all) => `<div class="meter"><i style="width:${all ? done / all * 100 : 0}%"></i></div>`;
+  async function works(kind) {
+    const { works: W } = await mine(), a = W.filter(w => w.kind === kind), done = a.filter(w => w.state === "done").length;
+    const what = kind === "bt" ? "bài tập" : "đề thi";
+    const msg = !a.length ? `Chưa có ${what} nào, em quay lại sau nhé.` : done === a.length ? "Tuyệt vời, em đã làm hết rồi!" : done ? `Cố lên, còn ${a.length - done} ${what} nữa thôi!` : `Em chưa làm ${what} nào. Bắt đầu thôi!`;
+    main.innerHTML = `<h1>${kind === "bt" ? "Bài tập" : "Đề thi"} Toán ${h(A.khoi())}</h1>
+<div class="card hero2">${OWL}<div><b>${msg}</b>${meter(done, a.length)}<span class="mut">Đã nộp ${done}/${a.length}</span></div></div>
+<div class="g2"><label class="f">Tìm bài<input id="q" type="search" placeholder="Gõ tên bài"></label><label class="f">Trạng thái<select id="st"><option value="">Tất cả</option>${Object.entries(STATE).map(([v, t]) => `<option value="${v}">${t[0]}</option>`).join("")}</select></label></div>
+<div class="works">${a.map(workCard).join("")}</div><p class="mut" id="none" hidden>Không có bài nào khớp.</p>`;
+    const filter = () => {
+      const q = main.querySelector("#q").value.trim().toLowerCase(), st = main.querySelector("#st").value; let n = 0;
+      main.querySelectorAll(".work").forEach(c => { c.hidden = !(c.dataset.name.includes(q) && (!st || c.dataset.state === st)); if (!c.hidden) n++; });
+      main.querySelector("#none").hidden = !a.length || n > 0;
+    };
+    main.querySelector("#q").oninput = filter; main.querySelector("#st").onchange = filter;
+  }
+  const ring = (done, all, title, href) => `<a class="card ringbox plain" href="${href}"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32"/>${done ? `<circle class="val" cx="40" cy="40" r="32" stroke-dasharray="${done / all * 201} 201"/>` : ""}<text x="40" y="46">${done}/${all}</text></svg><b>${title}</b></a>`;
+  async function overview(lessonsHtml) {
+    const { works: W, P, D } = await mine(), G = game(P), run = streak(G);
+    const passed = D.filter(d => P.done[d.id]).length, bt = W.filter(w => w.kind === "bt"), de = W.filter(w => w.kind === "de");
+    const done = a => a.filter(w => w.state === "done").length;
+    const todo = W.filter(w => w.state === "new" || w.state === "doing").slice(0, 3);
+    const badges = [["🌱", "Bước đầu", "Qua 1 chặng", passed >= 1], ["📝", "Chăm nộp bài", "Nộp 1 bài tập", done(bt) >= 1], ["🔥", "Giữ lửa", "Học 3 ngày liền", run >= 3], ["🚀", "Bền bỉ", "Học 7 ngày liền", run >= 7], ["⭐", "Điểm 10", "Đạt 10 điểm một bài", W.some(w => w.score === 10)], ["🏔️", "Chinh phục", "Qua 10 chặng", passed >= 10]];
+    main.innerHTML = `<div class="card hero2 big">${OWL}<div><h1>Chào ${h(A.prof().name)}!</h1><p>${run ? `🔥 Em đang giữ chuỗi <b>${run} ngày</b>. Hôm nay học tiếp nhé!` : "🔥 Làm một chặng hôm nay để bắt đầu chuỗi ngày của em."}</p><p><a class="btn pri" href="#/chang">Vào chặng luyện</a> <a class="btn" href="#/xephang">🏆 ${xpOf(P, D)} XP · Xếp hạng</a></p></div></div>
+<div class="rings">${ring(passed, D.length, "Chặng luyện", "#/chang")}${ring(done(bt), bt.length, "Bài tập", "#/bt")}${ring(done(de), de.length, "Đề thi", "#/thi")}</div>
+<h2>Việc cần làm</h2>${todo.length ? `<div class="works">${todo.map(workCard).join("")}</div>` : `<p class="card">🎉 Em không còn bài nào đang chờ.</p>`}
+<h2>Huy hiệu <span class="mut">${badges.filter(b => b[3]).length}/${badges.length}</span></h2><div class="badges">${badges.map(([i, t, d, ok]) => `<div class="card badge ${ok ? "on" : ""}"><span>${i}</span><b>${t}</b><small class="mut">${d}</small></div>`).join("")}</div>
+<h2>Khóa học Toán ${h(A.khoi())}</h2>${lessonsHtml}`;
+  }
+  // Pháo giấy khi qua chặng
+  function confetti() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const box = document.createElement("div"); box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+    box.innerHTML = Array.from({ length: 40 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${["#f6b91a", "#c62828", "#007a68", "#6b4fbb", "#0f6fb3"][i % 5]};animation-delay:${Math.random() * .5}s"></i>`).join("");
+    document.body.append(box); setTimeout(() => box.remove(), 2600);
+  }
+
+  return { overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
 };

@@ -55,7 +55,7 @@
     }
     if (user.teacher) return go("#/gv/hocsinh");
     const L = (await S.list("lessons", [["published", true]])).filter(l => String(l.grade) === khoi());
-    main.innerHTML = `<h1>Khóa học Toán ${h(khoi())}</h1>${lessonList(L, "#/bai/")}`;
+    await X.overview(lessonList(L, "#/bai/"));
   }
   async function register() {
     const made = (await classes().catch(() => [])).map(c => c.name);
@@ -97,7 +97,7 @@
     const now = Date.now();
     return a.sort((x, y) => (y.openAt || 0) - (x.openAt || 0)).map(e => `<div class="card row sp"><div><h3>${h(e.title)}</h3><span class="mut">${e.count} câu, ${e.minutes ? e.minutes + " phút" : "không giới hạn giờ"}${e.openAt > now ? ", mở lúc " + dt(e.openAt) : ""}${e.closeAt ? ", đóng lúc " + dt(e.closeAt) : ""}</span></div><a class="btn pri" href="#/lam/${e.id}">${e.openAt > now ? "Phòng chờ" : "Vào bài"}</a></div>`).join("");
   }
-  async function exams(k) { const a = (await S.list("exams", [["published", true]])).filter(e => kindOf(e) === k); main.innerHTML = `<h1>${KIND[k]} Toán ${h(khoi())}</h1>${examCards(await inGrade(a))}`; }
+  const exams = k => X.works(k);
 
   function qHtml(q, i, a, k, res) {
     const L = "ABCD", d = k ? "disabled" : ""; let o;
