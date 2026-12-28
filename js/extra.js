@@ -66,6 +66,7 @@ window.Extra = function (A) {
       const G = D.filter(d => gr(d) === g), topics = [...new Set(G.map(tp))];
       const t = topics.includes(pick.t) ? pick.t : next && gr(next) === g ? tp(next) : topics[0];
       const L = G.filter(d => tp(d) === t), secs = [...new Set(L.map(sec))];
+      if (boss) pick = { g, t };
       const count = a => a.filter(d => P.done[d.id]).length;
       const basic = G.filter(d => !d.advanced), adv = G.filter(d => d.advanced);
       const node = (d, i) => {
@@ -83,17 +84,33 @@ ${A.stu() ? `<p class="gamebar"><span>🔥 ${streak(game(P))} ngày</span><span>
 ${boss ? `<p class="row"><a class="btn pri" href="#/gv/chang/moi">+ Thêm chặng</a><span class="mut">Bấm ô tròn để chơi thử, bấm ✎ Sửa để sửa.</span></p>` : ""}
 <div class="tabs">${grades.map(x => `<button data-g="${h(x)}" class="${x === g ? "on" : ""}">Toán ${h(x)}</button>`).join("")}</div>
 <div class="topics">${topics.map((x, n) => { const a = G.filter(d => tp(d) === x); return `<button data-t="${n}" class="${x === t ? "on" : ""}"><small>CHỦ ĐỀ ${n + 1}</small><b>${h(x)}</b><u><s style="width:${count(a) / a.length * 100}%"></s></u></button>`; }).join("")}</div>
+${boss && t !== undefined ? `<p><button class="mng" data-mt>✎ Sửa / xóa chủ đề “${h(t)}”</button></p>` : ""}
 ${A.user() ? "" : `<div class="card">Em đang <b>học thử</b>. Muốn học hết các ô? Đã là học sinh của ${h(C.goiLa)} thì <a href="#/">đăng nhập</a>.</div>`}
 <p class="mut">Em vào ô nào cũng được. Mới bắt đầu thì đi theo con đường: ô <b style="color:#c62828">đỏ</b> là ô nên học tiếp, ô đạt từ 80% sáng <b style="color:#b98a00">vàng</b>, ô hình thoi là nâng cao.</p>
-${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class="ribbon${n % 2 ? " alt" : ""}"><small>${x === "Khởi động" ? "KHỞI ĐỘNG" : "BÀI " + secs.slice(0, n + 1).filter(y => y !== "Khởi động").length} · ${count(a.filter(d => !d.advanced))}/${a.filter(d => !d.advanced).length}${a.some(d => d.advanced) ? ` · nâng cao ${count(a.filter(d => d.advanced))}/${a.filter(d => d.advanced).length}` : ""}</small><b>${h(x)}</b></div><ol>${a.map(node).join("")}${review(x, a)}</ol>`; }).join("") || `<p class="card">Chưa có chặng nào cho Toán ${h(g)}.</p>`}
+${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class="ribbon c${n % 5}"><small>${x === "Khởi động" ? "KHỞI ĐỘNG" : "BÀI " + secs.slice(0, n + 1).filter(y => y !== "Khởi động").length} · ${count(a.filter(d => !d.advanced))}/${a.filter(d => !d.advanced).length}${a.some(d => d.advanced) ? ` · nâng cao ${count(a.filter(d => d.advanced))}/${a.filter(d => d.advanced).length}` : ""}</small><b>${h(x)}</b></div>${boss ? `<p><button class="mng" data-ms="${n}">✎ Sửa / xóa bài này</button></p>` : ""}<ol class="c${n % 5}">${a.map(node).join("")}${review(x, a)}</ol>`; }).join("") || `<p class="card">Chưa có chặng nào cho Toán ${h(g)}.</p>`}
 <svg class="note" viewBox="0 0 200 170" aria-hidden="true"><path d="M20 105H185M55 155V15" stroke="#8b919c" stroke-width="2" fill="none"/><path d="M38 150C50 20 75 30 100 75S140 150 172 22" stroke="#c62828" stroke-width="4" fill="none"/><circle cx="66" cy="49" r="6" fill="#f6c343"/><circle cx="130" cy="116" r="6" fill="#f6c343"/><text x="74" y="38">CĐ</text><text x="136" y="136">CT</text></svg>
 <svg class="note right" viewBox="0 0 200 170" aria-hidden="true"><g fill="#f6dada" stroke="#c62828" stroke-width="2"><path d="M20 150V90h27v60zM47 150V55h27v95zM74 150V25h27v125zM101 150V40h27v110zM128 150V80h27v70zM155 150V118h27v32z"/></g><path d="M33 90L60 55L87 25L114 40L141 80L168 118" stroke="#14224a" stroke-width="3" fill="none"/></svg></div>`;
       main.querySelectorAll(".road ol").forEach(trail);
       on("[data-g]", "click", b => { pick = { g: b.dataset.g }; draw(); });
       on("[data-t]", "click", b => { pick = { g, t: topics[+b.dataset.t] }; draw(); });
+      on("[data-mt]", "click", b => manage(b, "topic", t, G.filter(d => tp(d) === t)));
+      on("[data-ms]", "click", b => { const x = secs[+b.dataset.ms]; manage(b, "section", x, L.filter(d => sec(d) === x)); });
     };
     draw();
   }
+  // Đổi tên, bỏ tên hoặc xóa một chủ đề / một bài (tên nằm trong từng chặng nên phải sửa mọi chặng bên trong)
+  function manage(btn, field, name, list) {
+    const box = btn.parentNode, what = field === "topic" ? "chủ đề" : "bài", def = field === "topic" ? "Ôn tập chung" : "Khởi động";
+    if (box.nextElementSibling && box.nextElementSibling.matches(".manage")) return box.nextElementSibling.remove();
+    main.querySelectorAll(".manage").forEach(x => x.remove());
+    box.insertAdjacentHTML("afterend", `<form class="card manage"><label class="f">Tên ${what} mới<input name="n" required maxlength="80" value="${h(name)}"></label><div class="row"><button class="pri">Lưu tên</button>${name === def ? "" : `<button type="button" data-drop>Bỏ tên, giữ lại chặng</button>`}<button type="button" class="bad" data-wipe>Xóa ${what} và ${list.length} chặng</button></div>${name === def ? "" : `<p class="mut">Bỏ tên: các chặng chuyển sang nhóm “${def}”.</p>`}</form>`);
+    const f = box.nextElementSibling;
+    const move = async to => { for (const d of list) await S.set("drills", d.id, { [field]: to }); if (field === "topic") pick = { g: pick.g, t: to }; path(); };
+    f.onsubmit = async e => { e.preventDefault(); const to = f.elements.n.value.trim(); if (!to || to === name) return f.remove(); await move(to); toast("Đã đổi tên."); };
+    const drop = f.querySelector("[data-drop]"); if (drop) drop.onclick = async () => { await move(def); toast("Đã bỏ tên."); };
+    f.querySelector("[data-wipe]").onclick = async e => { const b = e.currentTarget; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Bấm lần nữa để xóa hẳn " + list.length + " chặng"; return; } for (const d of list) await S.del("drills", d.id); toast("Đã xóa."); path(); };
+  }
+
   // ===== CHƠI MỘT CHẶNG: mỗi lần một câu, có điểm XP và chuỗi ngày =====
   // XP và chuỗi ngày nằm trong done._game, nên không phải sửa luật Firestore
   const day = back => new Date(Date.now() - back * 864e5).toLocaleDateString("sv-SE");
@@ -166,9 +183,25 @@ ${pass ? "" : `<p>Cần đúng từ 80% số câu để ô sáng vàng.</p>`}${A
   }
   async function gvDrills(id) {
     if (id) {
-      const nw = id === "moi", d = nw ? { order: 1, published: true } : await S.get("drills", id);
-      main.innerHTML = `<p><a href="#/gv/chang">Tất cả chặng</a></p><h1>${nw ? "Thêm chặng" : "Sửa chặng"}</h1><form class="card"><label class="f">Tên chặng<input name="title" required value="${h(d.title)}"></label><label class="f">Thứ tự<input name="order" type="number" value="${h(d.order)}"></label><label class="f">Khối<select name="grade">${["12", "11", "10"].map(x => `<option ${x === gr(d) ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Chủ đề (ví dụ: Nguyên hàm và tích phân)<input name="topic" required value="${h(d.topic)}"></label><label class="f">Bài (ví dụ: Khởi động, Nguyên hàm)<input name="section" required value="${h(d.section)}"></label>${ck("advanced", "Ô nâng cao (hình thoi)", d.advanced)}${ck("published", "Hiện cho học sinh", d.published)}${ck("public", "Cho học thử không cần đăng nhập", d.public)}<label class="f">Câu hỏi (TeX)<textarea class="tex" name="tex" required spellcheck="false">${h(d.tex)}</textarea></label><div class="row"><button class="pri">Lưu</button>${nw ? "" : `<button type="button" class="bad" id="del">Xóa chặng</button>`}</div></form><div id="pv"></div>`;
-      on("form", "submit", async (f, e) => { e.preventDefault(); toast("Đang đọc đề…"); const p = T.parse(f.tex.value); const fe = await window.TikZ.apply(p); p.warn.push(...fe); $pv(p); if (fe.length) return toast("Còn hình chưa vẽ được."); if (!p.questions.length || p.warn.some(w => /bỏ qua/.test(w))) return toast("Còn câu chưa đọc được, sửa rồi lưu lại."); await S.set("drills", nw ? null : id, { title: f.elements.title.value.trim(), order: +f.order.value || 0, grade: f.grade.value, topic: f.topic.value.trim(), section: f.section.value.trim(), advanced: f.advanced.checked, published: f.published.checked, public: f.public.checked, tex: f.tex.value, questions: p.questions, keys: p.keys }); toast("Đã lưu."); go("#/gv/chang"); });
+      const nw = id === "moi", all = await drills(), d = nw ? { order: 1, published: true, grade: pick.g, topic: pick.t } : await S.get("drills", id);
+      main.innerHTML = `<p><a href="#/gv/chang">Tất cả chặng</a></p><h1>${nw ? "Thêm chặng" : "Sửa chặng"}</h1><form class="card"><label class="f">Tên chặng<input name="title" required value="${h(d.title)}"></label><label class="f">Thứ tự<input name="order" type="number" value="${h(d.order)}"></label><label class="f">Khối<select name="grade">${["12", "11", "10"].map(x => `<option ${x === gr(d) ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Chủ đề<select name="topicSel"></select><input name="topic" maxlength="80" placeholder="Tên chủ đề mới" style="margin-top:6px"></label><label class="f">Bài<select name="sectionSel"></select><input name="section" maxlength="80" placeholder="Tên bài mới, ví dụ: Khởi động" style="margin-top:6px"></label>${ck("advanced", "Ô nâng cao (hình thoi)", d.advanced)}${ck("published", "Hiện cho học sinh", d.published)}${ck("public", "Cho học thử không cần đăng nhập", d.public)}<label class="f">Câu hỏi (TeX)<textarea class="tex" name="tex" required spellcheck="false">${h(d.tex)}</textarea></label><div class="row"><button class="pri">Lưu</button>${nw ? "" : `<button type="button" class="bad" id="del">Xóa chặng</button>`}</div></form><div id="pv"></div>`;
+      const form = main.querySelector("form"), el = form.elements, NEW = "__new";
+      const fill = (field, names, cur) => {
+        const s = el[field + "Sel"];
+        s.innerHTML = names.map(n => `<option value="${h(n)}">${h(n)}</option>`).join("") + `<option value="${NEW}">+ Thêm mới…</option>`;
+        s.value = names.includes(cur) ? cur : names.length ? names[0] : NEW;
+        show(field);
+      };
+      const show = field => { const i = el[field], isNew = el[field + "Sel"].value === NEW; i.hidden = !isNew; i.required = isNew; };
+      const val = field => el[field + "Sel"].value === NEW ? el[field].value.trim() : el[field + "Sel"].value;
+      const inGrade = () => all.filter(x => gr(x) === el.grade.value);
+      const fillSec = cur => fill("section", [...new Set(inGrade().filter(x => tp(x) === el.topicSel.value).map(sec))], cur);
+      const fillTopic = (t, s) => { fill("topic", [...new Set(inGrade().map(tp))], t); fillSec(s); };
+      fillTopic(d.topic, d.section);
+      el.grade.onchange = () => fillTopic(val("topic"), val("section"));
+      el.topicSel.onchange = () => { show("topic"); fillSec(); };
+      el.sectionSel.onchange = () => show("section");
+      on("form", "submit", async (f, e) => { e.preventDefault(); toast("Đang đọc đề…"); const p = T.parse(f.tex.value); const fe = await window.TikZ.apply(p); p.warn.push(...fe); $pv(p); if (fe.length) return toast("Còn hình chưa vẽ được."); if (!p.questions.length || p.warn.some(w => /bỏ qua/.test(w))) return toast("Còn câu chưa đọc được, sửa rồi lưu lại."); await S.set("drills", nw ? null : id, { title: f.elements.title.value.trim(), order: +f.order.value || 0, grade: f.grade.value, topic: val("topic"), section: val("section"), advanced: f.advanced.checked, published: f.published.checked, public: f.public.checked, tex: f.tex.value, questions: p.questions, keys: p.keys }); toast("Đã lưu."); pick = { g: f.grade.value, t: val("topic") }; go("#/gv/chang"); });
       const $pv = p => main.querySelector("#pv").innerHTML = p.warn.map(w => `<p class="card">${h(w)}</p>`).join("");
       return delBtn("#del", async () => { await S.del("drills", id); go("#/gv/chang"); });
     }

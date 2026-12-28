@@ -83,3 +83,10 @@ body:has(.road){background:#f7efe9 radial-gradient(#e3d5ca 1.5px,transparent 1.5
 @media(min-width:1150px){.note.right{left:auto;right:max(20px,calc(50vw - 610px));bottom:auto;top:45%;transform:rotate(4deg)}}
 .board{max-width:640px;margin:0 auto}.ranks{list-style:none;padding:0}.ranks li{display:flex;gap:14px;align-items:center;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 16px;margin-bottom:8px}.ranks li.me{border-color:#c62828;background:#fdeeee}.ranks .pos{width:36px;text-align:center;font-weight:700;font-size:1.2rem;flex:none}.ranks div{flex:1;min-width:0}.ranks small{display:block;color:var(--mut)}.ranks strong{font-size:1.25rem}
 .tw select{min-width:96px}
+.road .mng{font-size:.85rem;padding:4px 12px}.road .ribbon+p{margin:-12px 0 24px}
+.road .ribbon.c0,.road .ribbon.c0::after{background:#c62828}.road .ribbon.c1,.road .ribbon.c1::after{background:#14224a}.road .ribbon.c2,.road .ribbon.c2::after{background:#007a68}.road .ribbon.c3,.road .ribbon.c3::after{background:#6b4fbb}.road .ribbon.c4,.road .ribbon.c4::after{background:#0f6fb3}
+.road ol.c0 li:not(.done):not(.now):not(.rev) i{background:#e57373;border-color:#f6b9b9;box-shadow:0 8px 0 #b04a4a}
+.road ol.c1 li:not(.done):not(.now):not(.rev) i{background:#5c6b9c;border-color:#aab4d6;box-shadow:0 8px 0 #3a4670}
+.road ol.c2 li:not(.done):not(.now):not(.rev) i{background:#3fae9a;border-color:#a8ddd2;box-shadow:0 8px 0 #27786a}
+.road ol.c3 li:not(.done):not(.now):not(.rev) i{background:#9a82d9;border-color:#cdc0f0;box-shadow:0 8px 0 #6a54a6}
+.road ol.c4 li:not(.done):not(.now):not(.rev) i{background:#55a3d9;border-color:#b3d6f0;box-shadow:0 8px 0 #35729c}
