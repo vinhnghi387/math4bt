@@ -193,9 +193,12 @@
     };
     main.innerHTML = `<p><a href="#/gv/hocsinh">Danh sách học sinh</a></p><h1>${h(u.name)}</h1>
 <div class="card"><p>Lớp: <b>${h(u.lop || "Chưa xếp")}</b> · <span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status] || ""}</span></p><p>Điện thoại: ${h(u.sdt || "chưa ghi")}<br>Email: <span style="overflow-wrap:anywhere">${h(u.email || "")}</span></p><p><b>${G.xp}</b> XP · chơi lần cuối: ${G.day ? h(G.day.split("-").reverse().join("/")) : "chưa chơi"} · tham gia <b>${stages.filter(joined).length}</b> chặng, qua <b>${stages.filter(d => done[d.id]).length}</b></p></div>
+<form class="card" id="sua"><h3>Cập nhật thông tin</h3><label class="f">Họ và tên<input name="ten" required maxlength="99" value="${h(u.name)}"></label><div class="g2"><label class="f">Lớp<select name="lop">${C2.some(c => c.name === u.lop) ? "" : `<option value="${h(u.lop || "")}" selected>${h(u.lop || "Chưa xếp")}</option>`}${C2.map(c => `<option ${c.name === u.lop ? "selected" : ""}>${h(c.name)}</option>`).join("")}</select></label><label class="f">Điện thoại<input name="sdt" inputmode="tel" maxlength="19" value="${h(u.sdt || "")}"></label></div><button class="pri">Lưu thay đổi</button></form>
 ${list("bt")}${list("de")}
 <h2>Chặng luyện <span class="mut">tham gia ${stages.filter(joined).length}/${stages.length}</span></h2>${stages.length ? `<div class="tw"><table><tr><th>Chặng</th><th>Tình trạng</th><th>Số câu đúng cao nhất</th></tr>${stages.map(stageRow).join("")}</table></div>` : `<p class="mut">Chưa có chặng nào.</p>`}`;
+    on("#sua", "submit", async (f, ev) => { ev.preventDefault(); const name = f.ten.value.trim(); if (!name) return toast("Nhập họ và tên."); await S.set("users", uid, { name, lop: f.lop.value, sdt: f.sdt.value.trim() }); if (await S.get("rank", uid)) await S.set("rank", uid, { name, lop: f.lop.value }); toast("Đã cập nhật."); gvStudent(uid); });
   }
+  let lopXem = null; // lớp đang chọn ở trang Học sinh
   async function gvStudents() {
     const [all, C2, subs, prog, D] = await Promise.all([S.list("users"), classes(), S.list("submissions"), S.list("progress"), S.list("drills")]);
     const ids = new Set(D.map(d => d.id));
@@ -203,13 +206,17 @@ ${list("bt")}${list("de")}
     const a = all.sort((x, y) => (x.status === "pending" ? 0 : 1) - (y.status === "pending" ? 0 : 1) || x.name.localeCompare(y.name, "vi")), p = a.filter(x => x.status === "pending"), N = { pending: "Chờ duyệt", approved: "Đang học", blocked: "Đã khóa" };
     const names = C2.map(c => c.name), loose = a.filter(u => !names.includes(u.lop));
     const pickClass = u => `<select data-as="${u.id}" aria-label="Xếp lớp cho ${h(u.name)}">${names.includes(u.lop) ? "" : `<option value="" selected>${u.lop && u.lop !== OTHER ? "Em ghi: " + h(u.lop) : "Chưa xếp"}</option>`}${names.map(n => `<option ${n === u.lop ? "selected" : ""}>${h(n)}</option>`).join("")}${names.includes(u.lop) ? `<option value="${OTHER}">Bỏ khỏi lớp</option>` : ""}</select>`;
-    const table = list => list.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điện thoại</th><th>Email</th><th>Trạng thái</th><th></th></tr>${list.map(u => `<tr><td><a href="#/gv/hs/${u.id}"><b>${h(u.name)}</b></a><br><small class="mut">${brief(u)}</small></td><td>${pickClass(u)}</td><td>${h(u.sdt || "")}</td><td>${h(u.email)}</td><td><span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status]}</span></td><td><button data-u="${u.id}" data-v="${u.status === "approved" ? "blocked" : "approved"}">${u.status === "approved" ? "Khóa" : u.status === "blocked" ? "Mở lại" : "Duyệt"}</button> <a class="btn" href="#/gv/hs/${u.id}">Xem</a></td></tr>`).join("")}</table></div>` : `<p class="mut">Chưa có em nào trong lớp này.</p>`;
+    const table = list => list.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điện thoại</th><th>Email</th><th>Trạng thái</th><th></th></tr>${list.map(u => `<tr><td><a href="#/gv/hs/${u.id}"><b>${h(u.name)}</b></a><br><small class="mut">${brief(u)}</small></td><td>${pickClass(u)}</td><td>${h(u.sdt || "")}</td><td>${h(u.email)}</td><td><span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status]}</span></td><td><button data-u="${u.id}" data-v="${u.status === "approved" ? "blocked" : "approved"}">${u.status === "approved" ? "Khóa" : u.status === "blocked" ? "Mở lại" : "Duyệt"}</button> <a class="btn" href="#/gv/hs/${u.id}">Xem, sửa</a></td></tr>`).join("")}</table></div>` : `<p class="mut">Chưa có em nào trong lớp này.</p>`;
+    const views = [...C2.map((c, i) => ({ v: "l" + c.name, t: c.name, i, c, list: a.filter(u => u.lop === c.name) })), ...(loose.length ? [{ v: "loose", t: "Chưa xếp lớp", list: loose }] : []), ...(p.length ? [{ v: "cho", t: "Đang chờ duyệt", list: p }] : []), { v: "all", t: "Tất cả học sinh", list: a }];
+    const cur = views.find(x => x.v === lopXem) || views.find(x => x.v === "cho") || views[0]; lopXem = cur.v;
     main.innerHTML = `<div class="row sp"><h1>Học sinh (${a.length})</h1>${p.length ? `<button class="pri" id="all">Duyệt cả ${p.length} em đang chờ</button>` : ""}</div>
-<form class="card" id="nc"><h3>Tạo lớp mới</h3><div class="g2"><label class="f">Tên lớp<input name="n" required maxlength="60" placeholder="12A10"></label><label class="f">Khối<select name="g"><option>12</option><option>11</option><option>10</option></select></label></div><button class="pri">Tạo lớp</button></form>
-${C2.map((c, i) => { const L = a.filter(u => u.lop === c.name); return `<div class="row sp"><h2>${h(c.name)} <span class="mut">Toán ${h(c.grade)} · ${L.length} em</span></h2><button class="bad" data-rm="${i}">Xóa lớp</button></div>${table(L)}`; }).join("")}
-${loose.length ? `<h2>Chưa xếp lớp <span class="mut">${loose.length} em</span></h2>${table(loose)}` : ""}${a.length ? "" : `<p class="mut">Chưa có em nào. Gửi địa chỉ web cho lớp để các em đăng nhập.</p>`}`;
+<label class="f">Chọn lớp<select id="lx">${views.map(x => `<option value="${h(x.v)}" ${x === cur ? "selected" : ""}>${h(x.t)} (${x.list.length} em)</option>`).join("")}</select></label>
+<div class="row sp"><h2>${h(cur.t)} <span class="mut">${cur.c ? "Toán " + h(cur.c.grade) + " · " : ""}${cur.list.length} em</span></h2>${cur.c ? `<button class="bad" data-rm="${cur.i}">Xóa lớp</button>` : ""}</div>
+${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa chỉ web cho lớp để các em đăng nhập.</p>`}
+<details style="margin-top:16px" ${C2.length ? "" : "open"}><summary><b>+ Tạo lớp mới</b></summary><form class="card" id="nc"><div class="g2"><label class="f">Tên lớp<input name="n" required maxlength="60" placeholder="12A10"></label><label class="f">Khối<select name="g"><option>12</option><option>11</option><option>10</option></select></label></div><button class="pri">Tạo lớp</button></form></details>`;
+    on("#lx", "change", el => { lopXem = el.value; gvStudents(); });
     const saveClasses = list => S.set("site", "classes", { list });
-    on("#nc", "submit", async (f, e) => { e.preventDefault(); const n = f.n.value.trim(); if (!n || n === OTHER) return toast("Đặt tên lớp khác nhé."); if (names.includes(n)) return toast("Đã có lớp này."); await saveClasses([...C2, { name: n, grade: f.g.value }]); gvStudents(); });
+    on("#nc", "submit", async (f, e) => { e.preventDefault(); const n = f.n.value.trim(); if (!n || n === OTHER) return toast("Đặt tên lớp khác nhé."); if (names.includes(n)) return toast("Đã có lớp này."); await saveClasses([...C2, { name: n, grade: f.g.value }]); lopXem = "l" + n; gvStudents(); });
     on("[data-rm]", "click", async b => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Bấm lần nữa để xóa lớp"; return; } await saveClasses(C2.filter((_, i) => i !== +b.dataset.rm)); gvStudents(); });
     on("[data-as]", "change", async el => { if (!el.value) return; await S.set("users", el.dataset.as, { lop: el.value }); toast("Đã xếp lớp."); gvStudents(); });
     on("[data-u]", "click", async b => { await S.set("users", b.dataset.u, { status: b.dataset.v }); gvStudents(); });
@@ -267,7 +274,8 @@ ${loose.length ? `<h2>Chưa xếp lớp <span class="mut">${loose.length} em</sp
     draw(true);
   }
   async function gvResults(id) {
-    const [e, c, k, s] = await Promise.all([S.get("exams", id), S.get("content", id), S.get("keys", id), S.list("submissions", [["examId", id]])]);
+    const [e, c, k, s, us] = await Promise.all([S.get("exams", id), S.get("content", id), S.get("keys", id), S.list("submissions", [["examId", id]]), S.list("users")]);
+    s.forEach(x => { const u = us.find(y => y.id === x.uid); if (u) Object.assign(x, { name: u.name, lop: u.lop }); });
     const r = s.map(x => Object.assign(x, x.status === "done" ? T.grade(c.questions, k.keys, x.answers) : {})).sort((a, b) => String(a.lop).localeCompare(b.lop) || a.name.localeCompare(b.name, "vi")), d = r.filter(x => x.status === "done");
     const miss = c.questions.map((_, i) => d.filter(x => !x.per[i].ok).length);
     markNav(kindOf(e));
