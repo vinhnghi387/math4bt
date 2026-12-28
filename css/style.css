@@ -149,3 +149,9 @@ body.student table tr:hover td{background:#f6faf8}body.student .tw{border:1px so
 /* Danh sách bài học có ảnh bìa */
 .lessons{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}.lesson{display:flex;flex-direction:column;margin:0;padding:0;overflow:hidden;text-decoration:none;color:inherit;transition:transform .15s,box-shadow .15s}.lesson:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(20,60,50,.12)}
 .thumb{display:grid;place-items:center;aspect-ratio:16/9;background:linear-gradient(135deg,#1f4f42,#46a487);color:#fff}.thumb img{width:100%;height:100%;object-fit:cover}.thumb i{font-size:3rem;font-style:normal}.lesson .info{display:flex;flex-direction:column;gap:6px;padding:12px 14px}
+/* Trang giáo viên */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.tiles .card{margin:0;transition:transform .15s}.tiles .card:hover{transform:translateY(-3px)}.tiles .hot{border-color:#e0a100;background:#fffaeb}.tiles .hot b{color:#9a6a00}
+.num{display:inline-block;min-width:34px;text-align:center;font-weight:700;text-decoration:none}.num.zero{font-weight:500;font-size:.84rem;color:var(--bad);background:var(--badbg);border-radius:6px;padding:2px 8px}
+.gvw[hidden]{display:none}.gvw h3{margin:0}.prog{display:flex;align-items:center;gap:10px;margin:12px 0}.prog .meter{flex:1}#tim{width:100%;margin-bottom:12px}.empty{text-align:center;padding:34px 20px}
+body.student th{background:#eef5f2}
+@media(max-width:700px){.tiles{grid-template-columns:1fr 1fr}}

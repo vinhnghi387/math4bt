@@ -659,5 +659,25 @@ Vậy đỉnh $I(2;-1)$, trục đối xứng là đường thẳng $x=2$.` });
     draw();
   }
 
-  return { gvStats, sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
+  // Trang đầu của giáo viên: việc cần xử lí, số liệu lớp, nội dung còn thiếu
+  async function gvHome() {
+    const [users, prog, subs, E, L, D, cl] = await Promise.all([S.list("users"), S.list("progress"), S.list("submissions"), S.list("exams"), S.list("lessons"), drills(), S.get("site", "classes")]);
+    const classes = (cl && cl.list) || [], us = users.filter(u => u.status === "approved"), pend = users.filter(u => u.status === "pending");
+    const midnight = new Date().setHours(0, 0, 0, 0);
+    const last = u => { const d = (((prog.find(p => p.id === u.id) || {}).done || {})._game || {}).day; return Math.max(d ? new Date(d + "T00:00").getTime() : 0, ...subs.filter(s => s.uid === u.id).map(s => +s.submittedAt || +s.startedAt || 0)); };
+    const active = us.filter(u => { const t = last(u); return t && midnight - t < 6 * 864e5 + 1; }).length;
+    const recent = subs.filter(s => s.status === "done" && users.some(u => u.id === s.uid) && E.some(e => e.id === s.examId)).sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0)).slice(0, 6);
+    const gr = x => String(x.grade || "");
+    const egr = e => gr(e) || gr(L.find(l => l.id === e.lessonId) || {});
+    const rows = ["12", "11", "10"].map(g => ({ g, hs: us.filter(u => gr(classes.find(c => c.name === u.lop) || {}) === g).length, bh: L.filter(l => gr(l) === g && l.published).length, ch: D.filter(d => String(d.grade || "12") === g && d.published).length, bt: E.filter(e => e.kind === "bt" && egr(e) === g && e.published).length, de: E.filter(e => e.kind !== "bt" && egr(e) === g && e.published).length }));
+    const cell = (n, href) => `<td><a class="num ${n ? "" : "zero"}" href="${href}">${n || "Thiếu"}</a></td>`;
+    const tile = (n, t, href, hot) => `<a class="card stat plain ${hot ? "hot" : ""}" href="${href}"><b>${n}</b>${t}</a>`;
+    main.innerHTML = `<div class="welcome">${OWL}<div><small>Bảng điều khiển giáo viên</small><h1>Chào thầy!</h1><p>${pend.length ? `Có ${pend.length} em đang chờ thầy duyệt vào lớp.` : "Không có em nào đang chờ duyệt."}</p>${pend.length ? `<a class="btn sun" href="#/gv/hocsinh">Duyệt học sinh</a>` : `<a class="btn sun" href="#/gv/de/moibt">+ Giao bài tập</a>`}</div></div>
+<div class="tiles">${tile(us.length, "em đang học", "#/gv/hocsinh")}${tile(pend.length, "chờ duyệt", "#/gv/hocsinh", pend.length)}${tile(active, "có học trong 7 ngày", "#/gv/thongke")}${tile(us.length - active, "cần nhắc", "#/gv/thongke", us.length - active)}</div>
+<h2 class="sec">Tạo nhanh</h2><div class="card chips"><a class="chip" href="#/gv/baihoc/moi">📖 Bài học</a><a class="chip" href="#/gv/de/moibt">📝 Bài tập</a><a class="chip" href="#/gv/de/moi">⏱️ Đề thi</a><a class="chip" href="#/gv/chang">🚩 Chặng luyện</a><a class="chip" href="#/gv/the">🃏 Thẻ công thức</a><a class="chip" href="#/gv/mau">💡 Bài mẫu</a></div>
+<h2 class="sec">Nội dung đang hiện cho học sinh</h2><div class="tw"><table><tr><th>Khối</th><th>Học sinh</th><th>Bài học</th><th>Chặng</th><th>Bài tập</th><th>Đề thi</th></tr>${rows.map(r => `<tr><td><b>Toán ${r.g}</b></td><td>${r.hs}</td>${cell(r.bh, "#/gv/baihoc")}${cell(r.ch, "#/gv/chang")}${cell(r.bt, "#/gv/bt")}${cell(r.de, "#/gv/de")}</tr>`).join("")}</table></div>
+<h2 class="sec">Bài nộp gần đây</h2>${recent.length ? `<div class="tw"><table><tr><th>Học sinh</th><th>Bài</th><th>Nộp lúc</th></tr>${recent.map(s => { const u = users.find(u => u.id === s.uid), e = E.find(e => e.id === s.examId); return `<tr><td><a href="#/gv/hs/${u.id}">${h(u.name)}</a></td><td><a href="#/gv/kq/${e.id}">${h(e.title)}</a></td><td>${dt(s.submittedAt)}</td></tr>`; }).join("")}</table></div>` : `<p class="card mut">Chưa có bài nộp nào.</p>`}`;
+  }
+
+  return { gvHome, gvStats, sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
 };
