@@ -135,7 +135,7 @@ h2.sec{border-left:4px solid var(--board2);padding-left:10px;border-radius:2px}
 .chips{display:flex;flex-wrap:wrap;gap:10px}.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 14px;text-decoration:none;color:var(--ink);background:#fff}.chip:hover{border-color:var(--board2)}.chip em{font-style:normal;font-weight:700;font-size:.8rem;background:#eaf0fb;color:#2347a8;border-radius:8px;padding:1px 8px}.chip.full em{background:var(--okbg);color:var(--ok)}
 @media(max-width:860px){body.student nav{position:fixed;top:auto;bottom:0;right:0;width:auto;flex-direction:row;overflow-x:auto;border-right:0;border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom));z-index:20}
 body.student nav a{flex-direction:column;gap:2px;font-size:.7rem;padding:6px 10px;min-width:66px;text-align:center}body.student nav a:hover{transform:none}body.student nav .grp{display:none}
-body.student main,body.student #notice{margin-left:0}body.student main{padding-bottom:150px}body.student #toast{bottom:90px}body.student [data-calc]:not(nav a){bottom:76px}
+body.student main,body.student #notice{margin-left:0}body.student main{padding-bottom:150px}body.student #toast{bottom:90px}body.student [data-calc]:not(nav a):not(.calc){bottom:76px}
 .rings.four{grid-template-columns:1fr 1fr}.welcome{flex-wrap:wrap;justify-content:center;text-align:center}.welcome>div{flex-basis:100%}.welcome .owl{width:92px;height:92px}}
 @media print{body.student main{margin:0;padding:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -188,3 +188,13 @@ td.acts button,td.acts .btn{padding:6px 10px;font-size:.88rem}
 @media(max-width:640px){.today{grid-template-columns:1fr}.day{flex-direction:column;gap:4px}}
 .qnav small{flex:none;align-self:center;color:var(--mut);font-weight:700;margin:0 2px}.qnav button.ok{background:#1c7c4a;border-color:#1c7c4a;color:#fff}.qnav button.no{background:var(--bad);border-color:var(--bad);color:#fff}
 .ckrow{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;justify-content:flex-end}
+/* Màn luyện tập hai cột */
+.prhead{background:linear-gradient(135deg,#24503f,#3f8a6c);color:#fff;border-radius:18px;padding:20px 24px;margin-bottom:16px}.prhead h1{margin:0;color:#fff}.prhead p{margin:6px 0 0;opacity:.9}
+.pr{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:18px;align-items:start}.pr .q{scroll-margin-top:90px}
+.pside{position:sticky;top:80px;margin:0;max-height:calc(100vh - 96px);overflow-y:auto}.pside h4{margin:14px 0 8px}
+.trial{background:#e8f1fb;color:#1b5b8a;border-radius:20px;padding:6px 14px;font-weight:700}
+.counts{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}.counts span::before{content:"●";color:#9aa0a6;margin-right:5px}.counts .g::before{color:#1c7c4a}.counts .r::before{color:var(--bad)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px}.pgrid button{height:40px;padding:0;background:#f1f3f4;color:var(--ink);border:2px solid transparent;font-weight:700}.pgrid button.ok{background:var(--okbg);border-color:#1c7c4a;color:#1c7c4a}.pgrid button.no{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.pr.nosol .sol,.pr.nosol [data-sol]{display:none}#end{margin:14px 0 0}.only-sm{display:none}
+body.student .pr .q{scroll-margin-top:90px}
+@media(max-width:1000px){.pr{display:flex;flex-direction:column-reverse;align-items:stretch}.pr{flex-direction:column}.pside{order:-1;top:64px;z-index:5;max-height:70vh;padding:10px 12px}.pside .counts{margin:8px 0}.only-sm{display:inline-block}.pbody{display:none;margin-top:10px}.pr.open .pbody{display:block}body.student .pr .q,.pr .q{scroll-margin-top:220px}}

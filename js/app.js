@@ -142,23 +142,19 @@
     // Bài luyện "chấm ngay": tải đáp án để chấm từng câu; không tải được thì làm như bài thường
     let kk = null; if (e.instant) { try { kk = await S.get("keys", id); } catch (x) {} if (token !== seq) return; }
     const ans = ls.get("ans_" + sid) || {}, off = ls.get("off_" + sid) || 0, end = e.minutes ? sub.startedAt + e.minutes * 6e4 : 0;
+    if (kk) return pane(e, c.questions, kk.keys, ans, new Set(ls.get("chk_" + sid) || []), {
+      keep: (a, chk) => { ls.set("ans_" + sid, a); ls.set("chk_" + sid, [...chk]); }, end, off,
+      finish: async a => { await S.set("submissions", sid, { status: "done", answers: a, submittedAt: S.SV }); ls.del("ans_" + sid); ls.del("chk_" + sid); }
+    });
     main.innerHTML = `<div class="bar"><span id="dn"></span><span class="clock" id="cd"></span><span class="row">${document.documentElement.requestFullscreen ? `<button type="button" id="full">⛶ Phòng thi</button>` : ""}<button class="pri" id="sb">Nộp bài</button></span><div class="qnav">${c.questions.map((q, i) => `${i === 0 || c.questions[i - 1].type !== q.type ? `<small>${{ tn: "I", ds: "II", tln: "III" }[q.type]}</small>` : ""}<button type="button" data-go="${i}" aria-label="Đến câu ${i + 1}">${i + 1}</button>`).join("")}</div></div><h1>${h(e.title)}</h1>${paper(c.questions, ans)}<div id="cf"></div>`;
     const isDone = i => { const a = ans[i]; return Array.isArray(a) ? a.length === 4 && a.every(x => x != null) : a != null && a !== ""; };
-    const checked = new Set(kk ? ls.get("chk_" + sid) || [] : []), res = {};
-    const cnt = () => c.questions.filter((_, i) => isDone(i)).length, show = () => { const r = Object.values(res), ok = r.filter(x => x).length; $("#dn").textContent = kk ? `✅ ${ok} đúng · ❌ ${r.length - ok} sai · còn ${c.questions.length - r.length}` : `Đã làm ${cnt()}/${c.questions.length}`; main.querySelectorAll("[data-go]").forEach(b => { const i = +b.dataset.go; b.classList.toggle("done", isDone(i) && res[i] === undefined); b.classList.toggle("ok", res[i] === true); b.classList.toggle("no", res[i] === false); }); };
-    const lock = i => { const g = T.grade([c.questions[i]], [kk.keys[i]], { 0: ans[i] }); res[i] = g.per[0].ok; main.querySelector("#q" + i).outerHTML = qHtml(c.questions[i], i, ans[i], kk.keys[i], g.per[0]); };
+    const cnt = () => c.questions.filter((_, i) => isDone(i)).length, show = () => { $("#dn").textContent = `Đã làm ${cnt()}/${c.questions.length}`; main.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("done", isDone(+b.dataset.go))); };
     on("[data-go]", "click", b => main.querySelector("#q" + b.dataset.go).scrollIntoView({ behavior: "smooth", block: "center" }));
     const flags = new Set(ls.get("flag_" + sid) || []), paint = () => main.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("flag", flags.has(+b.dataset.go)));
     main.querySelectorAll(".q").forEach(q => { const i = +q.id.slice(1); q.querySelector("h3").insertAdjacentHTML("afterend", `<button type="button" class="mark" data-mark="${i}" aria-pressed="${flags.has(i)}">⚑ Xem lại</button>`); });
     on("[data-mark]", "click", b => { const i = +b.dataset.mark; flags.has(i) ? flags.delete(i) : flags.add(i); b.setAttribute("aria-pressed", flags.has(i)); ls.set("flag_" + sid, [...flags]); paint(); });
     on("#full", "click", () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast("Máy này không mở toàn màn hình được.")); });
-    paint(); bindAns(ans, () => { ls.set("ans_" + sid, ans); show(); });
-    if (kk) {
-      main.querySelectorAll(".q").forEach(q => { const i = +q.id.slice(1); q.insertAdjacentHTML("beforeend", `<div class="row ckrow"><button type="button" data-one="${i}">Chấm câu này</button>${e.lessonId ? `<a class="btn" target="_blank" rel="noopener" href="#/bai/${h(e.lessonId)}">📖 Lý thuyết</a>` : ""}</div>`); });
-      on("[data-one]", "click", b => { const i = +b.dataset.one; if (!isDone(i)) return toast("Em trả lời đủ câu này rồi hãy chấm."); checked.add(i); ls.set("chk_" + sid, [...checked]); lock(i); show(); });
-      checked.forEach(lock);
-    }
-    show();
+    paint(); show(); bindAns(ans, () => { ls.set("ans_" + sid, ans); show(); });
     let sending = false;
     const send = async () => { if (sending) return; sending = true; $("#sb").disabled = true; try { await S.set("submissions", sid, { status: "done", answers: ans, submittedAt: S.SV }); clearInterval(tick); ls.del("ans_" + sid); toast("Đã nộp bài."); route(); } catch (x) { sending = false; const b = $("#sb"); if (b) b.disabled = false; throw x; } };
     on("#sb", "click", () => { const m = c.questions.length - cnt(); if (!m) return send(); $("#cf").innerHTML = `<div class="card"><p><b>Còn ${m} câu chưa làm xong.</b> Em vẫn muốn nộp?</p><button class="pri" id="y">Nộp luôn</button> <button id="n">Làm tiếp</button></div>`; $("#cf").scrollIntoView({ block: "center" }); on("#y", "click", send); on("#n", "click", () => { $("#cf").innerHTML = ""; }); });
@@ -168,12 +164,78 @@
     }
   }
   const clock = ms => { const s = Math.ceil(ms / 1000), H = Math.floor(s / 3600), p = x => String(x).padStart(2, "0"); return (H ? H + ":" : "") + p(Math.floor(s / 60) % 60) + ":" + p(s % 60); };
+  // Màn luyện tập: chọn là chấm, bảng theo dõi bên phải. Có finish thì ghi lại lần làm đầu.
+  function pane(e, qs, keys, ans, checked, opt = {}) {
+    const n = qs.length, NAME = { tn: "Phần I · Trắc nghiệm", ds: "Phần II · Đúng / sai", tln: "Phần III · Trả lời ngắn" };
+    let saved = false, saving = false;
+    clearInterval(tick);
+    main.innerHTML = `<div class="prhead"><h1>${h(e.title)}</h1><p>Chọn đáp án là chấm ngay, chấm rồi không sửa được. ${opt.finish ? `Lần làm này được ghi lại cho ${h(C.goiLa)}.` : "Lần luyện này không đổi điểm đã ghi."}</p></div>
+<div class="pr"><div id="qs">${paper(qs, ans)}</div><aside class="card pside"><div class="row sp"><span class="trial">Điểm thử <b id="sc">0</b> / 10</span><span class="clock" id="cd"></span></div>
+<p class="counts"><span class="g"><b id="ok">0</b> đúng</span><span class="r"><b id="no">0</b> sai</span><span><b id="left">${n}</b> chưa làm</span></p>
+<button type="button" id="more" class="only-sm">Danh sách câu ▾</button>
+<div class="pbody"><button type="button" id="allsol">👁 Ẩn lời giải</button>${e.lessonId ? ` <a class="btn" target="_blank" rel="noopener" href="#/bai/${h(e.lessonId)}">📖 Lý thuyết</a>` : ""}
+${Object.keys(NAME).map(t => { const g = qs.map((q, i) => [q, i]).filter(x => x[0].type === t); return g.length ? `<h4>${NAME[t]}</h4><div class="pgrid">${g.map(x => `<button type="button" data-go="${x[1]}" aria-label="Đến câu ${x[1] + 1}">${x[1] + 1}</button>`).join("")}</div>` : ""; }).join("")}
+<p id="end"></p></div></aside></div>`;
+    const root = main.querySelector(".pr"), card = i => root.querySelector("#q" + i);
+    const full = i => { const a = ans[i]; return qs[i].type === "ds" ? Array.isArray(a) && a.length === 4 && a.every(x => x != null) : a != null && a !== ""; };
+    const stats = () => {
+      const picked = {}; checked.forEach(i => picked[i] = ans[i]); const g = T.grade(qs, keys, picked), ok = [...checked].filter(i => g.per[i].ok).length;
+      $("#sc").textContent = num(g.score); $("#ok").textContent = ok; $("#no").textContent = checked.size - ok; $("#left").textContent = n - checked.size;
+      root.querySelectorAll("[data-go]").forEach(b => { const i = +b.dataset.go; b.className = checked.has(i) ? (g.per[i].ok ? "ok" : "no") : ""; });
+    };
+    const lock = i => {
+      const g = T.grade([qs[i]], [keys[i]], { 0: ans[i] });
+      card(i).outerHTML = qHtml(qs[i], i, ans[i], keys[i], g.per[0]);
+      if (keys[i].sol) card(i).insertAdjacentHTML("beforeend", `<div class="row ckrow"><button type="button" data-sol="${i}">Ẩn lời giải</button></div>`);
+    };
+    const end = () => {
+      const box = $("#end"); if (!box) return;
+      if (!opt.finish || saved) box.innerHTML = `${saved ? `<span class="tag ok">Đã ghi kết quả</span> ` : ""}<button type="button" id="redo">↻ Làm lại từ đầu</button>`;
+      else box.innerHTML = `<button type="button" class="pri" id="done">Nộp bài</button>`;
+      const r = $("#redo"); if (r) r.onclick = () => { pane(Object.assign({}, e, { minutes: 0 }), qs, keys, {}, new Set()); scrollTo(0, 0); };
+      const d = $("#done"); if (d) d.onclick = () => { if (checked.size < n && !d.dataset.sure) { d.dataset.sure = 1; d.textContent = `Còn ${n - checked.size} câu. Bấm lần nữa để nộp`; return; } finish(); };
+    };
+    const finish = async () => {
+      if (saving || saved) return; saving = true;
+      const picked = {}; checked.forEach(i => picked[i] = ans[i]);
+      try { await opt.finish(picked); saved = true; clearInterval(tick); toast("Đã ghi kết quả."); } catch (x) { toast("Chưa nộp được: " + err(x) + " Em bấm Nộp bài lại nhé."); }
+      saving = false; end();
+    };
+    const check = i => {
+      if (checked.has(i) || saved) return;
+      if (!full(i)) return toast("Em trả lời đủ câu này rồi hãy chấm.");
+      checked.add(i); if (opt.keep) opt.keep(ans, checked); lock(i); stats();
+      if (opt.finish && checked.size === n) finish();
+    };
+    qs.forEach((q, i) => { if (q.type === "tln" && !checked.has(i)) card(i).insertAdjacentHTML("beforeend", `<div class="row ckrow"><button type="button" class="pri" data-one="${i}">Chấm</button></div>`); });
+    root.addEventListener("input", ev => {
+      const el = ev.target, q = el.dataset.q; if (q == null || checked.has(+q)) return;
+      if (el.dataset.j != null) { const c = Array.from({ length: 4 }, (_, j) => ans[q] && ans[q][j] != null ? ans[q][j] : null); c[+el.dataset.j] = el.value === "true"; ans[q] = c; }
+      else ans[q] = el.type === "radio" ? +el.value : el.value.trim();
+      if (opt.keep) opt.keep(ans, checked);
+      if (qs[+q].type !== "tln" && full(+q)) check(+q);
+    });
+    root.addEventListener("keydown", ev => { const q = ev.target.dataset.q; if (ev.key === "Enter" && q != null && qs[+q].type === "tln") { ev.preventDefault(); check(+q); } });
+    root.addEventListener("click", ev => {
+      const b = ev.target.closest("button"); if (!b) return;
+      if (b.dataset.one != null) check(+b.dataset.one);
+      else if (b.dataset.go != null) card(+b.dataset.go).scrollIntoView({ behavior: "smooth", block: "center" });
+      else if (b.dataset.sol != null) { const x = card(+b.dataset.sol).querySelector(".sol"); x.hidden = !x.hidden; b.textContent = x.hidden ? "Xem lời giải" : "Ẩn lời giải"; }
+      else if (b.id === "allsol") { const off = root.classList.toggle("nosol"); b.textContent = off ? "👁 Xem lời giải" : "👁 Ẩn lời giải"; root.querySelectorAll(".sol").forEach(x => x.hidden = false); root.querySelectorAll("[data-sol]").forEach(x => x.textContent = "Ẩn lời giải"); }
+      else if (b.id === "more") root.classList.toggle("open");
+    });
+    checked.forEach(lock); stats(); end();
+    if (opt.end) {
+      let tried = false; const t = () => { const r = opt.end - (Date.now() + (opt.off || 0)), k = $("#cd"); if (!k) return clearInterval(tick); k.textContent = clock(Math.max(0, r)); k.classList.toggle("low", r < 3e5); if (r <= 0 && !tried) { tried = true; finish(); } };
+      tick = setInterval(t, 500); t();
+    }
+  }
   async function result(e, sub) {
     const note = await X.noteOf(sub.id), said = note && note.text ? `<div class="card said"><b>💬 Lời nhận xét của ${h(C.goiLa)}</b><p>${h(note.text)}</p></div>` : "";
     if (!e.revealed) return main.innerHTML = `<h1>${h(e.title)}</h1>${said}<div class="card"><h3>Đã nộp lúc ${dt(sub.submittedAt)}</h3><p>Điểm và lời giải sẽ hiện ở đây khi ${h(C.goiLa)} công bố.</p></div>`;
     const [c, k] = await Promise.all([S.get("content", e.id), S.get("keys", e.id)]), g = T.grade(c.questions, k.keys, sub.answers);
     main.innerHTML = `<h1>${h(e.title)}</h1>${said}<div class="card result"><div class="dial" style="--p:${g.score * 10}"><b>${num(g.score)}</b><small>trên 10</small></div><div><h3>${g.score >= 8 ? "Xuất sắc! Em nắm bài rất chắc." : g.score >= 6.5 ? "Khá tốt! Xem lại vài câu là ổn." : g.score >= 5 ? "Đạt rồi. Đọc kĩ lời giải để lên điểm nhé." : "Đừng nản. Đọc lời giải rồi luyện lại nhé."}</h3><p class="mut">Đúng trọn vẹn ${g.right}/${c.questions.length} câu</p><div class="row"><button id="again" class="pri">Luyện lại (không tính điểm)</button><a class="btn" href="#/onlai">Sổ câu sai</a></div></div></div>${paper(c.questions, sub.answers || {}, k.keys, g)}`;
-    on("#again", "click", () => { const a = {}; main.innerHTML = `<h1>Luyện lại: ${h(e.title)}</h1>${paper(c.questions, a)}<button class="pri" id="ck">Chấm bài</button>`; scrollTo(0, 0); bindAns(a, () => {}); on("#ck", "click", () => { const r = T.grade(c.questions, k.keys, a); main.innerHTML = `<h1>Luyện lại: ${h(e.title)}</h1><div class="card"><span class="score">${num(r.score)}</span> / 10</div>${paper(c.questions, a, k.keys, r)}`; scrollTo(0, 0); }); });
+    on("#again", "click", () => { if (e.instant) { pane(e, c.questions, k.keys, {}, new Set()); return scrollTo(0, 0); } const a = {}; main.innerHTML = `<h1>Luyện lại: ${h(e.title)}</h1>${paper(c.questions, a)}<button class="pri" id="ck">Chấm bài</button>`; scrollTo(0, 0); bindAns(a, () => {}); on("#ck", "click", () => { const r = T.grade(c.questions, k.keys, a); main.innerHTML = `<h1>Luyện lại: ${h(e.title)}</h1><div class="card"><span class="score">${num(r.score)}</span> / 10</div>${paper(c.questions, a, k.keys, r)}`; scrollTo(0, 0); }); });
   }
   async function review(box, only) {
     const [subs, all] = await Promise.all([S.list("submissions", [["uid", user.uid]]), S.list("exams", [["published", true]])]);
