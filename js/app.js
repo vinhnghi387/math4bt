@@ -98,7 +98,7 @@
       () => !user ? `<p>Em đăng nhập để lưu câu sai.</p>${loginBtns()}` : `<div id="rv"><p>Đang tải…</p></div>`
     ];
     const draw = async i => {
-      main.innerHTML = `<p><a href="#/">Tất cả bài học</a></p><h1>${h(l.title)}</h1><div class="steps">${N.map((n, j) => `<button data-s="${j}" class="${i === j ? "on" : ""}">${j + 1}. ${n}</button>`).join("")}</div>${body[i]()}`;
+      main.innerHTML = `<p><a href="#/">Tất cả bài học</a></p><h1>${h(l.title)}</h1><div class="steps">${N.map((n, j) => `<button data-s="${j}" class="${i === j ? "on" : ""}">${j + 1}. ${n}</button>`).join("")}</div>${body[i]()}${i < 3 ? `<p class="next"><button class="pri" data-s="${i + 1}">Tiếp theo: ${N[i + 1]} →</button></p>` : ""}`;
       on("[data-s]", "click", b => draw(+b.dataset.s)); bindLogin();
       if (i === 3 && stu()) await review(main.querySelector("#rv"), ex);
       if (i === 3 && user && !stu()) main.querySelector("#rv").innerHTML = `<p class="mut">Câu sai của học sinh trong lớp sẽ hiện ở đây.</p>`;
@@ -132,7 +132,7 @@
     const sid = id + "_" + user.uid; let sub = await S.get("submissions", sid);
     if (!sub) {
       const wait = e.openAt - Date.now(), closed = e.closeAt && Date.now() > e.closeAt;
-      main.innerHTML = `<h1>${h(e.title)}</h1><div class="card"><p>${e.count} câu. ${e.minutes ? `Thời gian ${e.minutes} phút, tính từ lúc bấm Bắt đầu và không dừng lại khi thoát ra.` : "Không giới hạn thời gian."} Bài làm tự lưu trên máy này, em chỉ nộp được một lần.</p><button class="pri" id="st" ${wait > 0 || closed ? "disabled" : ""}>${closed ? "Đã đóng" : "Bắt đầu"}</button> <span class="clock" id="cd"></span></div>`;
+      main.innerHTML = `<h1>${h(e.title)}</h1><div class="card start"><div class="facts"><div><b>${e.count}</b>câu hỏi</div><div><b>${e.minutes || "∞"}</b>${e.minutes ? "phút" : "không giới hạn giờ"}</div><div><b>1</b>lần nộp</div></div><ul>${e.minutes ? "<li>Đồng hồ chạy từ lúc bấm Bắt đầu, thoát ra vẫn tính giờ.</li>" : ""}<li>Bài làm tự lưu trên máy này.</li><li>Kiểm tra kĩ trước khi nộp.</li></ul><button class="pri" id="st" ${wait > 0 || closed ? "disabled" : ""}>${closed ? "Đã đóng" : "Bắt đầu"}</button> <span class="clock" id="cd"></span></div>`;
       if (wait > 0) tick = setInterval(() => { const r = e.openAt - Date.now(); if (r <= 0) { clearInterval(tick); $("#cd").textContent = ""; $("#st").disabled = false; } else $("#cd").textContent = clock(r); }, 500);
       on("#st", "click", async b => { b.disabled = true; try { await S.set("submissions", sid, { uid: user.uid, examId: id, name: prof.name, lop: prof.lop, status: "doing", startedAt: S.SV, answers: {} }); const s = await S.get("submissions", sid); ls.set("off_" + sid, s.startedAt - Date.now()); } catch (x) { b.disabled = false; throw x; } route(); });
       return;
@@ -140,9 +140,10 @@
     if (sub.status === "done") return result(e, sub);
     const c = await S.get("content", id); if (token !== seq) return;
     const ans = ls.get("ans_" + sid) || {}, off = ls.get("off_" + sid) || 0, end = e.minutes ? sub.startedAt + e.minutes * 6e4 : 0;
-    main.innerHTML = `<div class="bar"><span id="dn"></span><span class="clock" id="cd"></span><button class="pri" id="sb">Nộp bài</button></div><h1>${h(e.title)}</h1>${paper(c.questions, ans)}<div id="cf"></div>`;
+    main.innerHTML = `<div class="bar"><span id="dn"></span><span class="clock" id="cd"></span><button class="pri" id="sb">Nộp bài</button><div class="qnav">${c.questions.map((_, i) => `<button type="button" data-go="${i}" aria-label="Đến câu ${i + 1}">${i + 1}</button>`).join("")}</div></div><h1>${h(e.title)}</h1>${paper(c.questions, ans)}<div id="cf"></div>`;
     const isDone = i => { const a = ans[i]; return Array.isArray(a) ? a.length === 4 && a.every(x => x != null) : a != null && a !== ""; };
-    const cnt = () => c.questions.filter((_, i) => isDone(i)).length, show = () => $("#dn").textContent = `Đã làm ${cnt()}/${c.questions.length}`;
+    const cnt = () => c.questions.filter((_, i) => isDone(i)).length, show = () => { $("#dn").textContent = `Đã làm ${cnt()}/${c.questions.length}`; main.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("done", isDone(+b.dataset.go))); };
+    on("[data-go]", "click", b => main.querySelector("#q" + b.dataset.go).scrollIntoView({ behavior: "smooth", block: "center" }));
     show(); bindAns(ans, () => { ls.set("ans_" + sid, ans); show(); });
     let sending = false;
     const send = async () => { if (sending) return; sending = true; $("#sb").disabled = true; try { await S.set("submissions", sid, { status: "done", answers: ans, submittedAt: S.SV }); clearInterval(tick); ls.del("ans_" + sid); toast("Đã nộp bài."); route(); } catch (x) { sending = false; const b = $("#sb"); if (b) b.disabled = false; throw x; } };
@@ -156,7 +157,7 @@
   async function result(e, sub) {
     if (!e.revealed) return main.innerHTML = `<h1>${h(e.title)}</h1><div class="card"><h3>Đã nộp lúc ${dt(sub.submittedAt)}</h3><p>Điểm và lời giải sẽ hiện ở đây khi ${h(C.goiLa)} công bố.</p></div>`;
     const [c, k] = await Promise.all([S.get("content", e.id), S.get("keys", e.id)]), g = T.grade(c.questions, k.keys, sub.answers);
-    main.innerHTML = `<h1>${h(e.title)}</h1><div class="card row sp"><div><span class="score">${num(g.score)}</span> / 10<br><span class="mut">Đúng trọn vẹn ${g.right}/${c.questions.length} câu</span></div><button id="again">Luyện lại (không tính điểm)</button></div>${paper(c.questions, sub.answers || {}, k.keys, g)}`;
+    main.innerHTML = `<h1>${h(e.title)}</h1><div class="card result"><div class="dial" style="--p:${g.score * 10}"><b>${num(g.score)}</b><small>trên 10</small></div><div><h3>${g.score >= 8 ? "Xuất sắc! Em nắm bài rất chắc." : g.score >= 6.5 ? "Khá tốt! Xem lại vài câu là ổn." : g.score >= 5 ? "Đạt rồi. Đọc kĩ lời giải để lên điểm nhé." : "Đừng nản. Đọc lời giải rồi luyện lại nhé."}</h3><p class="mut">Đúng trọn vẹn ${g.right}/${c.questions.length} câu</p><div class="row"><button id="again" class="pri">Luyện lại (không tính điểm)</button><a class="btn" href="#/onlai">Sổ câu sai</a></div></div></div>${paper(c.questions, sub.answers || {}, k.keys, g)}`;
     on("#again", "click", () => { const a = {}; main.innerHTML = `<h1>Luyện lại: ${h(e.title)}</h1>${paper(c.questions, a)}<button class="pri" id="ck">Chấm bài</button>`; scrollTo(0, 0); bindAns(a, () => {}); on("#ck", "click", () => { const r = T.grade(c.questions, k.keys, a); main.innerHTML = `<h1>Luyện lại: ${h(e.title)}</h1><div class="card"><span class="score">${num(r.score)}</span> / 10</div>${paper(c.questions, a, k.keys, r)}`; scrollTo(0, 0); }); });
   }
   async function review(box, only) {
