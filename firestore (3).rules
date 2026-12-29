@@ -46,9 +46,13 @@ service cloud.firestore {
       allow get: if approved() && doc_('exams', eid).published == true
         && exists(/databases/$(database)/documents/submissions/$(eid + '_' + me()));
     }
-    // Đáp án: chỉ đọc được sau khi đã nộp và đã công bố
+    // Đáp án: chỉ đọc được sau khi đã nộp và đã công bố,
+    // trừ bài luyện thầy bật "chấm ngay từng câu"
     match /keys/{eid} {
       allow read, write: if teacher();
+      allow get: if approved() && doc_('exams', eid).published == true
+        && doc_('exams', eid).get('instant', false) == true
+        && exists(/databases/$(database)/documents/submissions/$(eid + '_' + me()));
       allow get: if approved() && mySub(eid).status == 'done' && doc_('exams', eid).revealed == true;
     }
     match /submissions/{sid} {
@@ -72,6 +76,22 @@ service cloud.firestore {
         && (doc_('exams', resource.data.examId).minutes == 0
           || request.time.toMillis() <= resource.data.startedAt.toMillis()
              + (doc_('exams', resource.data.examId).minutes + 2) * 60000);
+    }
+    // Lời nhận xét của giáo viên trên bài nộp: chỉ em đó đọc được
+    match /notes/{id} {
+      allow read, write: if teacher();
+      allow get: if request.auth != null && id.matches('.*_' + me());
+    }
+    // Đăng ký phụ đạo: mỗi em chỉ thấy và sửa đăng ký của mình
+    match /signups/{id} {
+      allow read, write: if teacher();
+      allow get, delete: if request.auth != null && id.matches('.*_' + me());
+      allow list: if request.auth != null && resource.data.uid == me();
+      allow create, update: if approved() && request.resource.data.uid == me()
+        && id == request.resource.data.slot + '_' + me()
+        && request.resource.data.keys().hasOnly(['slot', 'uid', 'name', 'lop', 'topic', 'at'])
+        && request.resource.data.name == doc_('users', me()).name
+        && request.resource.data.topic is string && request.resource.data.topic.size() < 300;
     }
     match /site/{id} { allow read: if true; allow write: if teacher(); }
     match /drills/{id} {

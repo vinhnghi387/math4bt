@@ -186,3 +186,5 @@ td.acts button,td.acts .btn{padding:6px 10px;font-size:.88rem}
 .qnav button.flag{border-color:#e0a100;box-shadow:0 0 0 2px #e0a100}
 .said{border-color:#b9d6f5;background:#f2f8ff}.said p{margin:6px 0 0}tr.nx input{flex:1;min-width:200px}
 @media(max-width:640px){.today{grid-template-columns:1fr}.day{flex-direction:column;gap:4px}}
+.qnav small{flex:none;align-self:center;color:var(--mut);font-weight:700;margin:0 2px}.qnav button.ok{background:#1c7c4a;border-color:#1c7c4a;color:#fff}.qnav button.no{background:var(--bad);border-color:var(--bad);color:#fff}
+.ckrow{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;justify-content:flex-end}
