@@ -43,6 +43,14 @@
     document.body.classList.toggle("student", !!side);
     // Học sinh và giáo viên: thanh bên có biểu tượng, chia nhóm
     $("#nav").innerHTML = side ? side.map(x => typeof x === "string" ? `<span class="grp">${x}</span>` : `<a href="${x[0]}" class="${on1(x[0])}" ${x[0] === "#/maytinh" ? "data-calc" : ""}>${icon(x[2])}<span>${x[1]}</span></a>`).join("") : L.map(([u, t]) => `<a href="${u}" class="${on1(u)}">${h(t)}</a>`).join("");
+    $("#nav").classList.remove("open");
+    if (side) {
+      const main4 = ["#/", "#/chang", "#/bt", "#/thi", "#/gv/tongquan", "#/gv/hocsinh", "#/gv/bt", "#/gv/de"], nv0 = $("#nav");
+      nv0.querySelectorAll("a").forEach(a => a.classList.toggle("main", main4.includes(a.getAttribute("href"))));
+      nv0.insertAdjacentHTML("beforeend", `<button type="button" class="more" aria-expanded="false"><b>☰</b><span>Thêm</span></button>`);
+      const more = nv0.querySelector(".more");
+      more.onclick = () => { const o = nv0.classList.toggle("open"); more.setAttribute("aria-expanded", o); more.querySelector("span").textContent = o ? "Đóng" : "Thêm"; };
+    }
     if (side) { const nv = $("#nav"), at = nv.querySelector("a.on"); if (at && nv.scrollWidth > nv.clientWidth) nv.scrollLeft = at.offsetLeft - (nv.clientWidth - at.offsetWidth) / 2; }
     $("#acct").innerHTML = user ? `<span>${h(prof ? prof.name : user.name)}</span><button id="lo">Thoát</button>` : "";
     if (user && stu() && khoi() && !khoiLop) { $("#acct").insertAdjacentHTML("afterbegin", `<button id="kh">Toán ${h(khoi())} ▾</button>`); $("#kh").onclick = () => chooseGrade(); }
@@ -126,13 +134,31 @@
     on("[data-q]", "input", e => { const q = e.dataset.q; if (e.type === "radio") { if (e.dataset.j != null) { const c = Array.from({ length: 4 }, (_, j) => ans[q] && ans[q][j] != null ? ans[q][j] : null); c[+e.dataset.j] = e.value === "true"; ans[q] = c; } else ans[q] = +e.value; } else ans[q] = e.value.trim(); save(); });
   };
 
+  // Gửi dần bài đang làm lên máy chủ (15 giây một lần và khi em rời trang)
+  let saver = null;
+  function makeSaver(sid) {
+    let timer = 0, latest = null, ver = 0, stopped = false;
+    const mark = text => { const el = document.querySelector("#sv"); if (el) el.textContent = text; };
+    const push = async () => {
+      clearTimeout(timer); timer = 0; if (stopped || !latest) return;
+      const v = ver, answers = JSON.parse(JSON.stringify(latest));
+      try { await S.set("submissions", sid, { answers, savedAt: S.SV }); if (v === ver) { ls.del("dirty_" + sid); latest = null; } mark("✓ Đã gửi lên máy chủ lúc " + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })); }
+      catch (x) { mark("⚠ Mới lưu trên máy này, chưa gửi được"); if (!timer && !stopped) timer = setTimeout(push, 30000); }
+    };
+    return { change(a) { latest = a; ver++; ls.set("dirty_" + sid, 1); if (!timer) timer = setTimeout(push, 15000); }, flush: () => { if (latest) push(); }, stop() { stopped = true; clearTimeout(timer); ls.del("dirty_" + sid); } };
+  }
+  document.addEventListener("visibilitychange", () => { if (document.hidden && saver) saver.flush(); });
+  addEventListener("hashchange", () => { if (saver) saver.flush(); });
+  // Đã quá hạn nộp chưa (có 2 phút phòng mạng chậm, giống luật trên máy chủ)
+  const overdue = (e, started, now) => e.minutes ? now > started + (e.minutes + 2) * 6e4 : !!e.closeAt && now > e.closeAt + 12e4;
+
   async function take(id) {
     const token = seq, e = await S.get("exams", id); if (!e) return main.innerHTML = "<p>Không tìm thấy bài.</p>";
     if (user.teacher) { const c = await S.get("content", id), k = await S.get("keys", id); return main.innerHTML = `<h1>${h(e.title)}</h1><p class="mut">Xem trước, kèm đáp án.</p>${paper(c.questions, k.keys.map(x => x.a), k.keys)}`; }
     const sid = id + "_" + user.uid; let sub = await S.get("submissions", sid);
     if (!sub) {
       const wait = e.openAt - Date.now(), closed = e.closeAt && Date.now() > e.closeAt;
-      main.innerHTML = `<h1>${h(e.title)}</h1><div class="card start"><div class="facts"><div><b>${e.count}</b>câu hỏi</div><div><b>${e.minutes || "∞"}</b>${e.minutes ? "phút" : "không giới hạn giờ"}</div><div><b>1</b>lần nộp</div></div><ul>${e.minutes ? "<li>Đồng hồ chạy từ lúc bấm Bắt đầu, thoát ra vẫn tính giờ.</li>" : ""}<li>Bài làm tự lưu trên máy này.</li><li>Kiểm tra kĩ trước khi nộp.</li></ul><button class="pri" id="st" ${wait > 0 || closed ? "disabled" : ""}>${closed ? "Đã đóng" : "Bắt đầu"}</button> <span class="clock" id="cd"></span></div>`;
+      main.innerHTML = `<h1>${h(e.title)}</h1><div class="card start"><div class="facts"><div><b>${e.count}</b>câu hỏi</div><div><b>${e.minutes || "∞"}</b>${e.minutes ? "phút" : "không giới hạn giờ"}</div><div><b>1</b>lần nộp</div></div><ul>${e.minutes ? "<li>Đồng hồ chạy từ lúc bấm Bắt đầu, thoát ra vẫn tính giờ.</li>" : ""}<li>Bài làm được lưu trên máy và gửi dần lên máy chủ.</li><li>Kiểm tra kĩ trước khi nộp.</li></ul><button class="pri" id="st" ${wait > 0 || closed ? "disabled" : ""}>${closed ? "Đã đóng" : "Bắt đầu"}</button> <span class="clock" id="cd"></span></div>`;
       if (wait > 0) tick = setInterval(() => { const r = e.openAt - Date.now(); if (r <= 0) { clearInterval(tick); $("#cd").textContent = ""; $("#st").disabled = false; } else $("#cd").textContent = clock(r); }, 500);
       on("#st", "click", async b => { b.disabled = true; try { await S.set("submissions", sid, { uid: user.uid, examId: id, name: prof.name, lop: prof.lop, status: "doing", startedAt: S.SV, answers: {} }); const s = await S.get("submissions", sid); ls.set("off_" + sid, s.startedAt - Date.now()); } catch (x) { b.disabled = false; throw x; } route(); });
       return;
@@ -141,12 +167,26 @@
     const c = await S.get("content", id); if (token !== seq) return;
     // Bài luyện "chấm ngay": tải đáp án để chấm từng câu; không tải được thì làm như bài thường
     let kk = null; if (e.instant) { try { kk = await S.get("keys", id); } catch (x) {} if (token !== seq) return; }
-    const ans = ls.get("ans_" + sid) || {}, off = ls.get("off_" + sid) || 0, end = e.minutes ? sub.startedAt + e.minutes * 6e4 : 0;
-    if (kk) return pane(e, c.questions, kk.keys, ans, new Set(ls.get("chk_" + sid) || []), {
-      keep: (a, chk) => { ls.set("ans_" + sid, a); ls.set("chk_" + sid, [...chk]); }, end, off,
-      finish: async a => { await S.set("submissions", sid, { status: "done", answers: a, submittedAt: S.SV }); ls.del("ans_" + sid); ls.del("chk_" + sid); }
+    const local = ls.get("ans_" + sid), off = ls.get("off_" + sid) || 0, end = e.minutes ? sub.startedAt + e.minutes * 6e4 : 0;
+    // Máy này còn câu chưa gửi thì ưu tiên máy này, không thì lấy bản trên máy chủ (đổi máy vẫn làm tiếp được)
+    const useLocal = local && (ls.get("dirty_" + sid) || !sub.savedAt), ans = useLocal ? local : Object.assign({}, local, sub.answers);
+    const late = () => overdue(e, sub.startedAt, Date.now() + off);
+    const clear = () => { if (saver) saver.stop(); ["ans_", "chk_", "dirty_"].forEach(p => ls.del(p + sid)); };
+    // Quá giờ mà máy chủ đã có bài: chốt đúng bản đã lưu trong giờ làm
+    if (sub.savedAt && late()) { let ok = false; try { await S.set("submissions", sid, { status: "done", submittedAt: S.SV }); ok = true; } catch (x) {} if (token !== seq) return; if (ok) { clear(); toast("Đã hết giờ, bài đã lưu của em được nộp."); return route(); } }
+    saver = makeSaver(sid);
+    // Nộp bài; nếu quá giờ nên bị từ chối thì nộp bản máy chủ đã có
+    const submit = async a => {
+      try { await S.set("submissions", sid, { status: "done", answers: a, submittedAt: S.SV }); }
+      catch (x) { if (!late() || !sub.savedAt) throw x; await S.set("submissions", sid, { status: "done", submittedAt: S.SV }); }
+      clear();
+    };
+    const chk0 = (ls.get("chk_" + sid) || []).concat(sub.savedAt ? Object.keys(sub.answers || {}).map(Number) : []);
+    if (kk) return pane(e, c.questions, kk.keys, ans, new Set(chk0), {
+      keep: (a, chk) => { ls.set("ans_" + sid, a); ls.set("chk_" + sid, [...chk]); if (chk.size) saver.change(Object.fromEntries([...chk].map(i => [i, a[i]]))); }, end, off,
+      finish: submit
     });
-    main.innerHTML = `<div class="bar"><span id="dn"></span><span class="clock" id="cd"></span><span class="row">${document.documentElement.requestFullscreen ? `<button type="button" id="full">⛶ Phòng thi</button>` : ""}<button class="pri" id="sb">Nộp bài</button></span><div class="qnav">${c.questions.map((q, i) => `${i === 0 || c.questions[i - 1].type !== q.type ? `<small>${{ tn: "I", ds: "II", tln: "III" }[q.type]}</small>` : ""}<button type="button" data-go="${i}" aria-label="Đến câu ${i + 1}">${i + 1}</button>`).join("")}</div></div><h1>${h(e.title)}</h1>${paper(c.questions, ans)}<div id="cf"></div>`;
+    main.innerHTML = `<div class="bar"><span id="dn"></span><span class="clock" id="cd"></span><small class="mut" id="sv"></small><span class="row">${document.documentElement.requestFullscreen ? `<button type="button" id="full">⛶ Phòng thi</button>` : ""}<button class="pri" id="sb">Nộp bài</button></span><div class="qnav">${c.questions.map((q, i) => `${i === 0 || c.questions[i - 1].type !== q.type ? `<small>${{ tn: "I", ds: "II", tln: "III" }[q.type]}</small>` : ""}<button type="button" data-go="${i}" aria-label="Đến câu ${i + 1}">${i + 1}</button>`).join("")}</div></div><h1>${h(e.title)}</h1>${paper(c.questions, ans)}<div id="cf"></div>`;
     const isDone = i => { const a = ans[i]; return Array.isArray(a) ? a.length === 4 && a.every(x => x != null) : a != null && a !== ""; };
     const cnt = () => c.questions.filter((_, i) => isDone(i)).length, show = () => { $("#dn").textContent = `Đã làm ${cnt()}/${c.questions.length}`; main.querySelectorAll("[data-go]").forEach(b => b.classList.toggle("done", isDone(+b.dataset.go))); };
     on("[data-go]", "click", b => main.querySelector("#q" + b.dataset.go).scrollIntoView({ behavior: "smooth", block: "center" }));
@@ -154,9 +194,9 @@
     main.querySelectorAll(".q").forEach(q => { const i = +q.id.slice(1); q.querySelector("h3").insertAdjacentHTML("afterend", `<button type="button" class="mark" data-mark="${i}" aria-pressed="${flags.has(i)}">⚑ Xem lại</button>`); });
     on("[data-mark]", "click", b => { const i = +b.dataset.mark; flags.has(i) ? flags.delete(i) : flags.add(i); b.setAttribute("aria-pressed", flags.has(i)); ls.set("flag_" + sid, [...flags]); paint(); });
     on("#full", "click", () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast("Máy này không mở toàn màn hình được.")); });
-    paint(); show(); bindAns(ans, () => { ls.set("ans_" + sid, ans); show(); });
+    paint(); show(); bindAns(ans, () => { ls.set("ans_" + sid, ans); saver.change(ans); show(); });
     let sending = false;
-    const send = async () => { if (sending) return; sending = true; $("#sb").disabled = true; try { await S.set("submissions", sid, { status: "done", answers: ans, submittedAt: S.SV }); clearInterval(tick); ls.del("ans_" + sid); toast("Đã nộp bài."); route(); } catch (x) { sending = false; const b = $("#sb"); if (b) b.disabled = false; throw x; } };
+    const send = async () => { if (sending) return; sending = true; $("#sb").disabled = true; try { await submit(ans); clearInterval(tick); toast("Đã nộp bài."); route(); } catch (x) { sending = false; const b = $("#sb"); if (b) b.disabled = false; throw x; } };
     on("#sb", "click", () => { const m = c.questions.length - cnt(); if (!m) return send(); $("#cf").innerHTML = `<div class="card"><p><b>Còn ${m} câu chưa làm xong.</b> Em vẫn muốn nộp?</p><button class="pri" id="y">Nộp luôn</button> <button id="n">Làm tiếp</button></div>`; $("#cf").scrollIntoView({ block: "center" }); on("#y", "click", send); on("#n", "click", () => { $("#cf").innerHTML = ""; }); });
     if (end) {
       let tried = false; const t = () => { const r = end - (Date.now() + off), k = $("#cd"); if (!k) return clearInterval(tick); k.textContent = clock(Math.max(0, r)); k.classList.toggle("low", r < 3e5); if (r <= 0 && !tried) { tried = true; send().catch(x => toast("Chưa nộp được: " + err(x) + " Báo " + C.goiLa + " nhé.")); } };
@@ -431,8 +471,9 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
       row.insertAdjacentHTML("afterend", `<tr class="nx"><td colspan="6"><form class="row"><input name="t" maxlength="500" placeholder="Ví dụ: Em làm tốt phần trắc nghiệm, xem lại câu đúng sai nhé" value="${h(old ? old.text : "")}"><button class="pri">Gửi</button></form></td></tr>`);
       row.nextElementSibling.querySelector("form").onsubmit = async ev => { ev.preventDefault(); try { await S.set("notes", sid, { uid: b.dataset.uid, text: ev.target.t.value.trim(), at: Date.now() }); } catch (x) { return toast("Chưa gửi được: thầy cần dán luật mới vào Firebase."); } toast("Đã gửi nhận xét."); row.nextElementSibling.remove(); };
     }));
-    main.innerHTML = `<p><a href="#/gv/${kindOf(e)}">Tất cả ${KIND[kindOf(e)].toLowerCase()}</a></p><h1>Kết quả: ${h(e.title)}</h1><div class="row" style="margin-bottom:14px"><button id="rv">${e.revealed ? "Ẩn đáp án" : "Công bố điểm và lời giải"}</button>${d.length ? `<button id="csv">Tải bảng điểm (CSV)</button>` : ""}</div>${d.length ? `<p>${d.length} em đã nộp, điểm trung bình ${num((d.reduce((t, x) => t + x.score, 0) / d.length).toFixed(2))}.</p>` : ""}${r.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điểm</th><th>Câu đúng</th><th>Nộp lúc</th><th></th></tr>${r.map(x => `<tr><td>${h(x.name)}</td><td>${h(x.lop)}</td><td><b>${x.per ? num(x.score) : ""}</b></td><td>${x.per ? x.right + "/" + c.questions.length : "Đang làm"}</td><td>${dt(x.submittedAt)}</td><td><button data-nx="${x.id}" data-uid="${h(x.uid)}">💬 Nhận xét</button> <button data-rs="${x.id}">Cho làm lại</button></td></tr>`).join("")}</table></div>` : "<p>Chưa có em nào làm bài.</p>"}${d.length ? `<h2>Số em chưa đúng ở từng câu</h2>${miss.map((m, i) => `<div class="row" style="margin-bottom:8px"><span style="width:62px">Câu ${i + 1}</span><div class="meter" style="flex:1"><i style="width:${m / d.length * 100}%"></i></div><span>${m}/${d.length}</span></div>`).join("")}` : ""}`;
+    main.innerHTML = `<p><a href="#/gv/${kindOf(e)}">Tất cả ${KIND[kindOf(e)].toLowerCase()}</a></p><h1>Kết quả: ${h(e.title)}</h1><div class="row" style="margin-bottom:14px"><button id="rv">${e.revealed ? "Ẩn đáp án" : "Công bố điểm và lời giải"}</button>${d.length ? `<button id="csv">Tải bảng điểm (CSV)</button>` : ""}</div>${d.length ? `<p>${d.length} em đã nộp, điểm trung bình ${num((d.reduce((t, x) => t + x.score, 0) / d.length).toFixed(2))}.</p>` : ""}${r.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điểm</th><th>Câu đúng</th><th>Nộp lúc</th><th></th></tr>${r.map(x => `<tr><td>${h(x.name)}</td><td>${h(x.lop)}</td><td><b>${x.per ? num(x.score) : ""}</b></td><td>${x.per ? x.right + "/" + c.questions.length : "Đang làm" + (x.savedAt ? " · đã lưu " + Object.values(x.answers || {}).filter(v => v !== "" && v != null).length + " câu" : "")}</td><td>${dt(x.submittedAt)}</td><td>${x.status !== "done" && overdue(e, x.startedAt, Date.now()) ? `<button class="pri" data-chot="${x.id}">Chốt bài</button> ` : ""}<button data-nx="${x.id}" data-uid="${h(x.uid)}">💬 Nhận xét</button> <button data-rs="${x.id}">Cho làm lại</button></td></tr>`).join("")}</table></div>` : "<p>Chưa có em nào làm bài.</p>"}${d.length ? `<h2>Số em chưa đúng ở từng câu</h2>${miss.map((m, i) => `<div class="row" style="margin-bottom:8px"><span style="width:62px">Câu ${i + 1}</span><div class="meter" style="flex:1"><i style="width:${m / d.length * 100}%"></i></div><span>${m}/${d.length}</span></div>`).join("")}` : ""}`;
     on("#rv", "click", async () => { await S.set("exams", id, { revealed: !e.revealed }); gvResults(id); });
+    on("[data-chot]", "click", async b => { try { await S.set("submissions", b.dataset.chot, { status: "done", submittedAt: S.SV }); } catch (x) { return toast("Chưa chốt được: thầy cần dán luật mới vào Firebase."); } toast("Đã chốt bài theo bản em đã lưu."); gvResults(id); });
     on("[data-rs]", "click", async b => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Bấm lần nữa để xóa bài cũ"; return; } await S.del("submissions", b.dataset.rs); gvResults(id); });
     on("#csv", "click", () => { const q = v => { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; }, t = "\ufeff" + [["Họ tên", "Lớp", "Điểm", "Câu đúng", "Nộp lúc"], ...d.map(x => [x.name, x.lop, num(x.score), x.right, dt(x.submittedAt)])].map(l => l.map(q).join(";")).join("\r\n"), a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type: "text/csv" })); a.download = "bang-diem.csv"; a.click(); });
   }

@@ -47,8 +47,8 @@ window.Extra = function (A) {
     const tel = s.phone.replace(/[^\d+]/g, ""), contact = s.teacher !== DEF.teacher || tel || link(s.zalo) || link(s.facebook);
     main.innerHTML = `<section class="hero home"><div><p class="pill">${h(s.badge)}</p><h1>${h(C.tenWeb)}</h1><p>${h(C.moTa)}</p><p class="ask">Em học lớp mấy?</p><div class="gpick">${["10", "11", "12"].map(g => `<button type="button" data-g="${g}">Lớp ${g}</button>`).join("")}</div><div class="login">${loginBtns()}</div></div>
 <img src="img/logo.png" alt="Logo ${h(C.tenWeb)}"></section>
-<h2>Học ngay, không cần tài khoản</h2><div class="g3 big3" id="big"></div>
 <div id="quiz"></div>
+<h2>Học ngay, không cần tài khoản</h2><div class="g3 big3" id="big"></div>
 <div id="thu"></div>
 ${week ? `<h2>Lịch học</h2>${week}` : ""}
 ${docs.length ? `<h2>Tài liệu</h2>${docs.map(([t, u]) => `<a class="card row sp plain" href="${h(u)}" target="_blank" rel="noopener"><b>${h(t)}</b><span class="mut">Mở</span></a>`).join("")}` : ""}
@@ -417,11 +417,11 @@ ${L.length >= 3 && val(L[2]) > 0 ? `<div class="podium">${[1, 0, 2].map(i => `<d
     const badges = [["🌱", "Bước đầu", "Qua 1 chặng", passed >= 1], ["📝", "Chăm nộp bài", "Nộp 1 bài tập", count(bt) >= 1], ["🔥", "Giữ lửa", "Học 3 ngày liền", run >= 3], ["🚀", "Bền bỉ", "Học 7 ngày liền", run >= 7], ["⭐", "Điểm 10", "Đạt 10 điểm một bài", W.some(w => w.score === 10)], ["🏔️", "Chinh phục", "Qua 10 chặng", passed >= 10]];
     const chip = (label, n, all, href) => { const p = all ? Math.round(n / all * 100) : 0; return `<a class="chip ${all && n === all ? "full" : ""}" href="${href}"><b>${all}</b> ${label} <em>${all && n === all ? "✓ " : ""}${p}%</em></a>`; };
     main.innerHTML = `<div class="welcome">${OWL}<div><small>Toán ${h(k)}${A.prof().lop ? " · Lớp " + h(A.prof().lop) : ""}</small><h1>Chào ${h(A.prof().name)}!</h1><p>Mỗi ngày tiến một chút là đủ.</p><a class="btn sun" href="#/chang">▶ Học tiếp</a></div><a class="xp" href="#/xephang"><b>${xpOf(P, D)}</b><span>XP · Xếp hạng</span></a></div>
+<h2 class="sec">Việc cần làm</h2>${todo.length ? `<div class="works">${todo.map(workCard).join("")}</div>` : `<p class="card">🎉 Em không còn bài nào đang chờ.</p>`}${late ? `<p class="mut">⚠️ Có ${late} bài đã hết hạn.</p>` : ""}
 <div class="streak"><span>🔥</span><div><b>${run ? `Chuỗi ${run} ngày liên tiếp` : "Làm một chặng để bắt đầu chuỗi ngày của em"}</b><small>${run ? "Giữ lửa nhé, hôm nay học thêm một chặng." : "Chăm làm bài mỗi ngày để chuỗi dài thêm."}</small></div></div>
 <div class="today"><a class="card plain" href="#/nhatki"><small>📒 Buổi học gần nhất</small><b>${last ? h(last.title) : "Chưa có ghi chép"}</b><span class="mut">${last ? h(dmyS(last.date)) + (last.hw ? " · có bài về nhà" : "") : ""}</span></a><a class="card plain" href="#/nhiemvu"><small>🎯 Nhiệm vụ tuần</small><b>${(weekOf(done).s || []).length}/3 chặng · ${weekOf(done).c || 0}/15 thẻ</b><span class="mut">Bấm để xem và thi đua lớp</span></a></div>
 <div class="rings four">${ring(passed, D.length, "Chặng luyện", "#/chang")}${ring(count(bt), bt.length, "Bài tập", "#/bt")}${ring(count(de), de.length, "Đề thi", "#/thi")}${ring(nc, cs.length, "Thẻ công thức", "#/the")}</div>
 ${planView((me || {}).lotrinh, W, D, P)}
-<h2 class="sec">Việc cần làm</h2>${todo.length ? `<div class="works">${todo.map(workCard).join("")}</div>` : `<p class="card">🎉 Em không còn bài nào đang chờ.</p>`}${late ? `<p class="mut">⚠️ Có ${late} bài đã hết hạn.</p>` : ""}
 <h2 class="sec">Tự luyện thêm</h2><div class="card chips">${chip("chặng", passed, D.length, "#/chang")}${chip("thẻ công thức", nc, cs.length, "#/the")}${chip("bài giải mẫu", ns, sm.length, "#/mau")}<a class="chip" href="#/luyenthi">🎲 Thi thử</a><a class="chip" href="#/luyenthi">🏅 ${cert} chứng nhận</a></div>
 <h2 class="sec">Huy hiệu <span class="mut">${badges.filter(b => b[3]).length}/${badges.length}</span></h2><div class="badges">${badges.map(([i, t, d, ok]) => `<div class="card badge ${ok ? "on" : ""}"><span>${i}</span><b>${t}</b><small class="mut">${d}</small></div>`).join("")}</div>
 <h2 class="sec">Khóa học Toán ${h(k)}</h2>${lessonsHtml}`;

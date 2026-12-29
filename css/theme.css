@@ -1,0 +1,45 @@
+/* Bộ màu lấy từ logo. Tệp này chỉ ghi đè style.css; muốn về giao diện cũ thì bỏ dòng nạp trong index.html */
+:root{--navy:#101a4a;--brand:#007a66;--brand-2:#00a98a;--accent:#f97316;
+--board:var(--navy);--board2:var(--brand);--chalk:#ffc247;--ink:#0f172a;--mut:#52607a;--line:#dfe5ef;--bg:#f8fafc;--card:#fff;
+--ok:#15803d;--okbg:#e7f6ec;--bad:#c62828;--badbg:#fdecec;--r-s:10px;--r-m:14px;--r-l:20px;--sh:0 1px 2px rgba(16,26,74,.06),0 6px 18px rgba(16,26,74,.06)}
+body{font-size:16px}
+h1,h2,h3{color:var(--navy);letter-spacing:-.01em}
+.card{border-radius:var(--r-m);box-shadow:var(--sh)}
+button,.btn{border-radius:var(--r-s);border-color:var(--line);color:var(--navy);min-height:44px}
+button:hover,.btn:hover{border-color:var(--brand)}
+button.pri,.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.top,body:not(.student) .top{background:#fff;color:var(--navy);border-bottom:1px solid var(--line)}
+.top .brand{color:var(--navy)}
+body:not(.student) nav a{color:var(--mut)}body:not(.student) nav a.on{color:var(--brand);border-color:var(--brand)}
+.top button{color:var(--navy);border-color:var(--line);background:#fff}
+.hero.home,.welcome,.prhead,.hero{background:var(--navy)}
+.hero h1,.welcome h1,.prhead h1{color:#fff}
+.hero.home{border-radius:var(--r-l);border-bottom:6px solid var(--brand-2)}
+.welcome{border-radius:var(--r-l);border-bottom:5px solid var(--brand-2)}
+.hero .btn,.hero button,.btn.sun{background:var(--accent);border-color:var(--accent);color:#1c0d00;font-weight:700}
+.gpick button{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}.gpick button.on{background:#fff;color:var(--navy);border-color:#fff}
+.hero .pill{border-color:var(--brand-2)}
+.bigc .art,.bigc.b1 .art,.bigc.b2 .art,.bigc.b3 .art{background:#eaf6f3;min-height:86px;font-size:2.4rem}
+/* Đường chặng: cùng bộ màu với toàn web */
+.road .tabs button.on{background:var(--navy);border-color:var(--navy)}
+.road .topics button.on{background:var(--brand);border-color:var(--navy);color:#fff}
+.road .ribbon,.road .ribbon::after,.road .ribbon.c0,.road .ribbon.c0::after,.road .ribbon.c2,.road .ribbon.c2::after,.road .ribbon.c4,.road .ribbon.c4::after{background:var(--navy)}
+.road .ribbon.c1,.road .ribbon.c1::after,.road .ribbon.c3,.road .ribbon.c3::after,.road .ribbon.alt,.road .ribbon.alt::after{background:var(--brand)}
+.road ol li:not(.done):not(.now):not(.rev) i,.road ol[class] li:not(.done):not(.now):not(.rev) i{background:#8fa0bd;border-color:#dbe2ee;box-shadow:0 8px 0 #66758f}
+.road li.now i{background:var(--accent);border-color:#ffd2b0;box-shadow:0 8px 0 #b4530e}.road li.now div{border-color:var(--accent)}
+/* Máy tính, điện thoại */
+@media(min-width:861px){#nav .more{display:none}}
+@media(max-width:640px){.welcome{padding:14px 16px;gap:10px;flex-wrap:nowrap;text-align:left;justify-content:flex-start}.welcome>div{flex-basis:auto}.welcome .owl,.welcome .xp{display:none}.welcome p{margin:0 0 8px}
+.road{overflow-x:clip}body:not(.student) [data-calc]:not(nav a):not(.calc){display:none}}
+@media(max-width:860px){
+body.student nav{left:0;overflow:visible;justify-content:space-around;background:#fff}
+body.student nav a{display:none;flex:1}
+body.student nav a.main{display:flex}
+body.student nav .more{order:9;flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.7rem;border:0;background:none;color:var(--mut);min-height:44px;justify-content:center}
+body.student nav .more b{font-size:1.25rem;line-height:1.1}
+body.student nav.open{display:grid;grid-template-columns:repeat(4,1fr);max-height:70vh;overflow-y:auto;border-radius:20px 20px 0 0;box-shadow:0 -12px 40px rgba(16,26,74,.22);padding-top:12px}
+body.student nav.open a{display:flex}body.student nav.open a,body.student nav.open .more{order:0!important}
+body.student nav.open .more{color:var(--brand);font-weight:700}
+}
+/* Đường dẫn lỗi tràn 6px ở màn 768 */
+.road{overflow-x:clip}
