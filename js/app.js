@@ -209,11 +209,37 @@
     main.innerHTML = `<p><a href="#/gv/hocsinh">Danh sách học sinh</a></p><h1>${h(u.name)}</h1>
 <div class="card"><p>Lớp: <b>${h(u.lop || "Chưa xếp")}</b> · <span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status] || ""}</span></p><p>Điện thoại: ${h(u.sdt || "chưa ghi")}<br>Email: <span style="overflow-wrap:anywhere">${h(u.email || "")}</span></p><p><b>${X.xpOf(P, D)}</b> XP · chơi lần cuối: ${G.day ? h(G.day.split("-").reverse().join("/")) : "chưa chơi"} · tham gia <b>${stages.filter(joined).length}</b> chặng, qua <b>${stages.filter(d => done[d.id]).length}</b></p></div>
 <form class="card" id="sua"><h3>Cập nhật thông tin</h3><label class="f">Họ và tên<input name="ten" required maxlength="99" value="${h(u.name)}"></label><div class="g2"><label class="f">Lớp<select name="lop">${C2.some(c => c.name === u.lop) ? "" : `<option value="${h(u.lop || "")}" selected>${h(u.lop || "Chưa xếp")}</option>`}${C2.map(c => `<option ${c.name === u.lop ? "selected" : ""}>${h(c.name)}</option>`).join("")}</select></label><label class="f">Điện thoại<input name="sdt" inputmode="tel" maxlength="19" value="${h(u.sdt || "")}"></label></div><button class="pri">Lưu thay đổi</button></form>
+<div class="card zone"><div><b>Xóa học sinh khỏi web</b><br><small class="mut">Xóa vĩnh viễn hồ sơ và toàn bộ bài làm của em.</small></div><button type="button" class="danger ghost" id="xoahs">Xóa học sinh</button></div>
 ${X.planBox(uid, u, stages, rows, P)}
 ${list("bt")}${list("de")}
 <h2>Chặng luyện <span class="mut">tham gia ${stages.filter(joined).length}/${stages.length}</span></h2>${stages.length ? `<div class="tw"><table><tr><th>Chặng</th><th>Tình trạng</th><th>Số câu đúng cao nhất</th></tr>${stages.map(stageRow).join("")}</table></div>` : `<p class="mut">Chưa có chặng nào.</p>`}`;
     X.bindPlan(uid, () => gvStudent(uid));
+    on("#xoahs", "click", () => askDelete({ ...u, id: uid }, () => go("#/gv/hocsinh")));
     on("#sua", "submit", async (f, ev) => { ev.preventDefault(); const name = f.ten.value.trim(); if (!name) return toast("Nhập họ và tên."); await S.set("users", uid, { name, lop: f.lop.value, sdt: f.sdt.value.trim() }); if (await S.get("rank", uid)) await S.set("rank", uid, { name, lop: f.lop.value }); toast("Đã cập nhật."); gvStudent(uid); });
+  }
+  // Bỏ khỏi lớp: giữ tài khoản và toàn bộ bài làm
+  async function leaveClass(u) {
+    await S.set("users", u.id, { lop: OTHER });
+    if (await S.get("rank", u.id)) await S.set("rank", u.id, { lop: OTHER });
+  }
+  // Xóa hẳn: bài nộp, tiến độ, xếp hạng rồi mới đến hồ sơ (lỗi giữa chừng thì em vẫn còn trong danh sách để xóa lại)
+  async function askDelete(u, after) {
+    const subs = await S.list("submissions", [["uid", u.id]]);
+    const box = document.createElement("div"); box.className = "modal";
+    box.innerHTML = `<div class="card" role="dialog" aria-modal="true" aria-labelledby="xt"><h2 id="xt">Xóa học sinh này?</h2><p><b>${h(u.name)}</b><br><small class="mut">${h(u.email || "")}</small></p><p>Sẽ xóa vĩnh viễn hồ sơ, <b>${subs.length} bài đã nộp hoặc đang làm</b>, tiến độ chặng luyện và điểm xếp hạng. Không khôi phục được.</p><p class="mut">Nếu em chỉ nghỉ tạm, hãy dùng “Khóa” hoặc “Bỏ khỏi lớp”.</p><div class="row"><button type="button" id="xk">Hủy</button><button type="button" class="danger" id="xc">Xóa vĩnh viễn</button></div></div>`;
+    main.append(box);
+    const shut = () => box.remove();
+    box.querySelector("#xk").onclick = shut; box.querySelector("#xk").focus();
+    box.onclick = e => { if (e.target === box) shut(); };
+    box.onkeydown = e => { if (e.key === "Escape") shut(); };
+    box.querySelector("#xc").onclick = async e => {
+      e.target.disabled = true;
+      try {
+        for (const s of subs) await S.del("submissions", s.id);
+        await S.del("progress", u.id); await S.del("rank", u.id); await S.del("users", u.id);
+      } catch (x) { e.target.disabled = false; return toast("Chưa xóa được: " + err(x)); }
+      shut(); toast("Đã xóa " + u.name + "."); after();
+    };
   }
   let lopXem = null; // lớp đang chọn ở trang Học sinh
   async function gvStudents() {
@@ -223,7 +249,7 @@ ${list("bt")}${list("de")}
     const a = all.sort((x, y) => (x.status === "pending" ? 0 : 1) - (y.status === "pending" ? 0 : 1) || x.name.localeCompare(y.name, "vi")), p = a.filter(x => x.status === "pending"), N = { pending: "Chờ duyệt", approved: "Đang học", blocked: "Đã khóa" };
     const names = C2.map(c => c.name), loose = a.filter(u => !names.includes(u.lop));
     const pickClass = u => `<select data-as="${u.id}" aria-label="Xếp lớp cho ${h(u.name)}">${names.includes(u.lop) ? "" : `<option value="" selected>${u.lop && u.lop !== OTHER ? "Em ghi: " + h(u.lop) : "Chưa xếp"}</option>`}${names.map(n => `<option ${n === u.lop ? "selected" : ""}>${h(n)}</option>`).join("")}${names.includes(u.lop) ? `<option value="${OTHER}">Bỏ khỏi lớp</option>` : ""}</select>`;
-    const table = list => list.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điện thoại</th><th>Trạng thái</th><th></th></tr>${list.map(u => `<tr><td><div class="who"><span class="ava c${(u.name.length + u.name.charCodeAt(0)) % 5}" aria-hidden="true">${h(u.name.trim().split(/\s+/).pop().charAt(0).toUpperCase())}</span><div><a href="#/gv/hs/${u.id}"><b>${h(u.name)}</b></a><br><small class="mut">${brief(u)}</small><br><small class="mut mail">${h(u.email)}</small></div></div></td><td>${pickClass(u)}</td><td>${h(u.sdt || "")}</td><td><span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status]}</span></td><td class="acts"><button data-u="${u.id}" data-v="${u.status === "approved" ? "blocked" : "approved"}">${u.status === "approved" ? "Khóa" : u.status === "blocked" ? "Mở lại" : "Duyệt"}</button> <a class="btn" href="#/gv/hs/${u.id}">Xem, sửa</a></td></tr>`).join("")}</table></div>` : `<p class="mut">Chưa có em nào trong lớp này.</p>`;
+    const table = list => list.length ? `<div class="tw"><table><tr><th>Họ tên</th><th>Lớp</th><th>Điện thoại</th><th>Trạng thái</th><th></th></tr>${list.map(u => `<tr><td><div class="who"><span class="ava c${(u.name.length + u.name.charCodeAt(0)) % 5}" aria-hidden="true">${h(u.name.trim().split(/\s+/).pop().charAt(0).toUpperCase())}</span><div><a href="#/gv/hs/${u.id}"><b>${h(u.name)}</b></a><br><small class="mut">${brief(u)}</small><br><small class="mut mail">${h(u.email)}</small></div></div></td><td>${pickClass(u)}</td><td>${h(u.sdt || "")}</td><td><span class="tag ${u.status === "approved" ? "ok" : u.status === "blocked" ? "no" : ""}">${N[u.status]}</span></td><td class="acts"><button data-u="${u.id}" data-v="${u.status === "approved" ? "blocked" : "approved"}">${u.status === "approved" ? "Khóa" : u.status === "blocked" ? "Mở lại" : "Duyệt"}</button> <a class="btn" href="#/gv/hs/${u.id}">Xem, sửa</a>${names.includes(u.lop) ? ` <button data-out="${u.id}">Bỏ khỏi lớp</button>` : ""} <button class="danger ghost" data-xoa="${u.id}">Xóa</button></td></tr>`).join("")}</table></div>` : `<p class="mut">Chưa có em nào trong lớp này.</p>`;
     const views = [...C2.map((c, i) => ({ v: "l" + c.name, t: c.name, i, c, list: a.filter(u => u.lop === c.name) })), ...(loose.length ? [{ v: "loose", t: "Chưa xếp lớp", list: loose }] : []), ...(p.length ? [{ v: "cho", t: "Đang chờ duyệt", list: p }] : []), { v: "all", t: "Tất cả học sinh", list: a }];
     const cur = views.find(x => x.v === lopXem) || views.find(x => x.v === "cho") || views[0]; lopXem = cur.v;
     main.innerHTML = `<div class="row sp"><h1>Học sinh (${a.length})</h1>${p.length ? `<button class="pri" id="all">Duyệt cả ${p.length} em đang chờ</button>` : ""}</div>
@@ -233,6 +259,8 @@ ${list("bt")}${list("de")}
 ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa chỉ web cho lớp để các em đăng nhập.</p>`}
 <details style="margin-top:16px" ${C2.length ? "" : "open"}><summary><b>+ Tạo lớp mới</b></summary><form class="card" id="nc"><div class="g2"><label class="f">Tên lớp<input name="n" required maxlength="60" placeholder="12A10"></label><label class="f">Khối<select name="g"><option>12</option><option>11</option><option>10</option></select></label></div><button class="pri">Tạo lớp</button></form></details>`;
     on("#tim", "input", el => { const q = el.value.trim().toLowerCase(); main.querySelectorAll("table tr").forEach((r, i) => { if (i) r.hidden = !r.textContent.toLowerCase().includes(q); }); });
+    on("[data-out]", "click", async b => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Bấm lần nữa để bỏ"; return; } b.disabled = true; await leaveClass(a.find(u => u.id === b.dataset.out)); toast("Đã bỏ khỏi lớp."); gvStudents(); });
+    on("[data-xoa]", "click", b => askDelete(a.find(u => u.id === b.dataset.xoa), gvStudents));
     on("#lx", "change", el => { lopXem = el.value; gvStudents(); });
     const saveClasses = list => S.set("site", "classes", { list });
     on("#nc", "submit", async (f, e) => { e.preventDefault(); const n = f.n.value.trim(); if (!n || n === OTHER) return toast("Đặt tên lớp khác nhé."); if (names.includes(n)) return toast("Đã có lớp này."); await saveClasses([...C2, { name: n, grade: f.g.value }]); lopXem = "l" + n; gvStudents(); });

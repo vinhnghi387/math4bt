@@ -171,3 +171,9 @@ body:has(.road.boss){background:var(--bg)}.road.boss .topics button.on{backgroun
 .result{display:flex;gap:22px;align-items:center}.result h3{margin:0}.dial{width:130px;height:130px;flex:none;border-radius:50%;display:grid;place-content:center;text-align:center;background:radial-gradient(closest-side,#fff 78%,transparent 80%),conic-gradient(var(--board2) calc(var(--p)*1%),#e3ebe8 0)}.dial b{font-size:2.3rem;line-height:1.1}.dial small{color:var(--mut)}
 .next{text-align:right}
 @media(max-width:560px){.result{flex-direction:column;text-align:center}.result .row{justify-content:center}}
+/* Xóa học sinh */
+td.acts{white-space:normal;min-width:230px}td.acts>*{margin-bottom:4px}
+button.danger{background:var(--bad);border-color:var(--bad);color:#fff}button.danger.ghost{background:#fff;color:var(--bad)}
+.modal{position:fixed;inset:0;z-index:40;background:rgba(12,30,25,.55);display:grid;place-items:center;padding:16px}.modal .card{max-width:420px;width:100%;margin:0;max-height:90vh;overflow-y:auto}.modal h2{margin-top:0}.modal .row{justify-content:flex-end}
+.zone{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-color:#f0c4bf}
+td.acts button,td.acts .btn{padding:6px 10px;font-size:.88rem}
