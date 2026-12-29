@@ -43,3 +43,8 @@ body.student nav.open .more{color:var(--brand);font-weight:700}
 }
 /* Đường dẫn lỗi tràn 6px ở màn 768 */
 .road{overflow-x:clip}
+
+/* Chặng luyện: 4 phương án xếp 2 cột (A B / C D), điện thoại 1 cột */
+@media(min-width:701px){.duo .q:has(.opt){grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Nút thoát: lần bấm đầu hiện chữ "Thoát?" nên nút giãn thành viên thuốc */
+.duo .x[data-sure]{width:auto;padding:0 18px;border-radius:30px;white-space:nowrap;font-size:1rem;font-weight:700}
