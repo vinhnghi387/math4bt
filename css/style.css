@@ -179,13 +179,13 @@ button.danger{background:var(--bad);border-color:var(--bad);color:#fff}button.da
 td.acts button,td.acts .btn{padding:6px 10px;font-size:.88rem}
 /* Học kỳ 2 */
 .day{display:flex;gap:16px}.day time{flex:none;width:96px;font-weight:700;color:var(--board2);font-size:.9rem}.day>div{flex:1;min-width:0}.day h3{margin:0}.day .body,.keyf,.hw{margin-top:10px;overflow-x:auto}.keyf,.hw{border-radius:12px;padding:10px 14px;background:#fff7dd}.hw{background:#eaf2ff}
-.today{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.today .card{margin:0;display:flex;flex-direction:column;gap:2px}.today small{color:var(--mut);font-weight:700}
+.today:not(.week>div){display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.today .card{margin:0;display:flex;flex-direction:column;gap:2px}.today small{color:var(--mut);font-weight:700}
 .mis{display:flex;gap:14px;align-items:center}.mis>span{font-size:1.8rem}.mis>div{flex:1;min-width:0}.mis em{font-style:normal;font-weight:700}.mis.ok{background:var(--okbg)}.mis .meter{margin-top:8px}
 .race{display:flex;gap:12px;align-items:center;padding:12px 16px}.race b{width:110px;flex:none}.race .meter{flex:1}.race.me{border-color:var(--board2);border-width:2px}
 .mark{margin-left:auto;font-size:.82rem;padding:4px 10px;background:#fff;color:var(--mut);border:1px solid var(--line)}.mark[aria-pressed="true"]{background:#fff1c9;border-color:#e0a100;color:#7a5600}
 .qnav button.flag{border-color:#e0a100;box-shadow:0 0 0 2px #e0a100}
 .said{border-color:#b9d6f5;background:#f2f8ff}.said p{margin:6px 0 0}tr.nx input{flex:1;min-width:200px}
-@media(max-width:640px){.today{grid-template-columns:1fr}.day{flex-direction:column;gap:4px}}
+@media(max-width:640px){.today:not(.week>div){grid-template-columns:1fr}.day{flex-direction:column;gap:4px}}
 .qnav small{flex:none;align-self:center;color:var(--mut);font-weight:700;margin:0 2px}.qnav button.ok{background:#1c7c4a;border-color:#1c7c4a;color:#fff}.qnav button.no{background:var(--bad);border-color:var(--bad);color:#fff}
 .ckrow{margin-top:12px;border-top:1px solid var(--line);padding-top:10px;justify-content:flex-end}
 /* Màn luyện tập hai cột */
@@ -198,3 +198,9 @@ td.acts button,td.acts .btn{padding:6px 10px;font-size:.88rem}
 .pr.nosol .sol,.pr.nosol [data-sol]{display:none}#end{margin:14px 0 0}.only-sm{display:none}
 body.student .pr .q{scroll-margin-top:90px}
 @media(max-width:1000px){.pr{display:flex;flex-direction:column-reverse;align-items:stretch}.pr{flex-direction:column}.pside{order:-1;top:64px;z-index:5;max-height:70vh;padding:10px 12px}.pside .counts{margin:8px 0}.only-sm{display:inline-block}.pbody{display:none;margin-top:10px}.pr.open .pbody{display:block}body.student .pr .q,.pr .q{scroll-margin-top:220px}}
+/* Trang chủ */
+.hero.home{display:flex;gap:28px;align-items:center;justify-content:space-between;padding:36px 32px;background:linear-gradient(135deg,#1f4d3d,#2f7a5c)}.hero.home>img{width:210px;height:210px;flex:none;border-radius:28px;background:#fff;padding:8px;box-sizing:border-box}
+.ask{margin:18px 0 8px;font-weight:700}.gpick{display:flex;gap:10px;flex-wrap:wrap}.gpick button{background:#fff;color:#1f4d3d;border:2px solid #fff;font-weight:800;padding:12px 24px;border-radius:12px}.gpick button.on{background:#f6c655;border-color:#f6c655;color:#3b2c00}.hero .login{margin-top:14px}
+.big3 .bigc{display:block;padding:0;overflow:hidden;text-decoration:none;color:inherit;margin:0;transition:transform .15s}.bigc:hover{transform:translateY(-4px)}.bigc .art{font-size:3.4rem;text-align:center;padding:26px 0}.b1 .art{background:linear-gradient(135deg,#232b3a,#3a4760)}.b2 .art{background:linear-gradient(135deg,#24503f,#3f8a6c)}.b3 .art{background:linear-gradient(135deg,#1d4f7c,#3b7fc0)}.bigc>div+div{padding:14px 18px}.bigc h3{margin:0 0 2px}.bigc p{margin:4px 0 0}
+.quiz{margin-top:22px;border:2px solid #f6c655;background:#fffdf5}.quiz h2{margin:0;font-size:1.15rem}.qq{margin:12px 0;font-size:1.08rem;overflow-x:auto}.qo{display:grid;grid-template-columns:1fr 1fr;gap:10px}.qo button{display:flex;gap:10px;align-items:center;text-align:left;background:#fff;color:var(--ink);border:2px solid var(--line);min-height:54px;opacity:1}.qo button.right{background:var(--okbg);border-color:#1c7c4a}.qo button.wrong{background:var(--badbg);border-color:var(--bad)}.quiz .sol{margin-top:12px}
+@media(max-width:700px){.hero.home{flex-direction:column-reverse;padding:22px 18px;text-align:center}.hero.home>img{width:130px;height:130px}.gpick,.hero .login .row{justify-content:center}.gpick button{padding:12px 16px}.qo{grid-template-columns:1fr}}

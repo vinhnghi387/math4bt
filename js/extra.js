@@ -7,21 +7,78 @@ window.Extra = function (A) {
   const DEF = { badge: "Toán THPT, lớp 12A10", teacher: "Họ tên giáo viên", about: "Bài học sắp theo chương, có lí thuyết, video và bài tập.", phone: "", zalo: "", facebook: "", address: "Nơi học (sửa trong mục Trang chủ)", schedule: "Ôn chính khóa | T3 18:00-19:30 | T5 18:00-19:30\nPhụ đạo miễn phí | CN 08:00-10:00", docs: "" };
   const site = async () => Object.assign({}, DEF, await S.get("site", "main"));
 
+  // ===== Câu đố mỗi ngày (không cần đăng nhập). Mỗi dòng: [câu hỏi, 4 phương án, số thứ tự đáp án đúng, giải thích] =====
+  const QUIZ = {
+    "10": [
+      [String.raw`Đỉnh của parabol $y=x^2-2x+3$ là`, ["$(1;2)$", "$(-1;6)$", "$(2;3)$", "$(1;4)$"], 0, String.raw`$x=1$ và $y=1-2+3=2$.`],
+      [String.raw`Tập hợp $\{1;2;3\}$ có bao nhiêu tập con?`, ["$3$", "$6$", "$8$", "$9$"], 2, String.raw`Có $2^3=8$ tập con.`],
+      [String.raw`Bất phương trình $x^2-4<0$ có tập nghiệm là`, ["$(-2;2)$", "$(2;+\\infty)$", "$(-\\infty;-2)$", "$[-2;2]$"], 0, String.raw`$x^2<4\Leftrightarrow -2<x<2$.`],
+      [String.raw`Với $A(1;2)$ và $B(4;6)$, độ dài $AB$ bằng`, ["$7$", "$5$", "$25$", "$\\sqrt7$"], 1, String.raw`$AB=\sqrt{3^2+4^2}=5$.`],
+      [String.raw`$\sin 30^\circ+\cos 60^\circ$ bằng`, ["$0$", "$\\sqrt3$", "$1$", "$\\dfrac12$"], 2, String.raw`Mỗi số bằng $\dfrac12$.`],
+      [String.raw`Từ $4$ chữ số $1,2,3,4$ lập được bao nhiêu số có hai chữ số khác nhau?`, ["$8$", "$12$", "$16$", "$6$"], 1, String.raw`$4\cdot 3=12$.`],
+      [String.raw`Tập xác định của $y=\sqrt{x-5}$ là`, ["$(5;+\\infty)$", "$(-\\infty;5]$", "$\\mathbb{R}$", "$[5;+\\infty)$"], 3, String.raw`Cần $x-5\ge 0$.`]
+    ],
+    "11": [
+      [String.raw`Cấp số cộng có $u_1=2$, công sai $d=3$. Tìm $u_5$.`, ["$14$", "$17$", "$11$", "$162$"], 0, String.raw`$u_5=2+4\cdot 3=14$.`],
+      [String.raw`Cấp số nhân có $u_1=3$, công bội $q=2$. Tìm $u_4$.`, ["$9$", "$48$", "$24$", "$12$"], 2, String.raw`$u_4=3\cdot 2^3=24$.`],
+      [String.raw`$\lim\dfrac{2n+1}{n+3}$ bằng`, ["$0$", "$2$", "$\\dfrac13$", "$+\\infty$"], 1, "Chia cả tử và mẫu cho $n$."],
+      [String.raw`Phương trình $\sin x=0$ có nghiệm là`, ["$x=\\dfrac{\\pi}{2}+k\\pi$", "$x=k2\\pi$", "$x=k\\pi$", "$x=\\pi+k2\\pi$"], 2, String.raw`$\sin x=0\Leftrightarrow x=k\pi,\ k\in\mathbb{Z}$.`],
+      [String.raw`$\log_2 8+\log_2 4$ bằng`, ["$5$", "$12$", "$6$", "$32$"], 0, String.raw`$3+2=5$.`],
+      [String.raw`Đạo hàm của $y=x^3$ là`, ["$x^2$", "$3x^2$", "$3x$", "$\\dfrac{x^4}{4}$"], 1, String.raw`$(x^n)'=nx^{n-1}$.`],
+      [String.raw`Nghiệm của $2^x=16$ là`, ["$x=8$", "$x=2$", "$x=14$", "$x=4$"], 3, String.raw`$16=2^4$.`]
+    ],
+    "12": [
+      [String.raw`Hàm số $y=x^3-3x$ đạt cực tiểu tại`, ["$x=1$", "$x=-1$", "$x=0$", "$x=3$"], 0, String.raw`$y'=3x^2-3$ đổi dấu từ âm sang dương tại $x=1$.`],
+      [String.raw`$\displaystyle\int 2x\,dx$ bằng`, ["$2+C$", "$x+C$", "$x^2+C$", "$2x^2+C$"], 2, String.raw`$(x^2)'=2x$.`],
+      [String.raw`$\displaystyle\int_0^1 3x^2\,dx$ bằng`, ["$3$", "$1$", "$6$", "$\\dfrac13$"], 1, String.raw`$x^3\big|_0^1=1$.`],
+      [String.raw`Tiệm cận ngang của $y=\dfrac{2x+1}{x-1}$ là`, ["$x=1$", "$y=-1$", "$y=2$", "$x=2$"], 2, String.raw`Khi $x\to\pm\infty$ thì $y\to 2$.`],
+      [String.raw`Trong $Oxyz$, độ dài $\vec a=(1;2;2)$ bằng`, ["$3$", "$5$", "$9$", "$\\sqrt5$"], 0, String.raw`$\sqrt{1+4+4}=3$.`],
+      [String.raw`Gieo một con xúc xắc cân đối. Xác suất ra số chẵn là`, ["$\\dfrac13$", "$\\dfrac12$", "$\\dfrac16$", "$\\dfrac23$"], 1, String.raw`Có $3$ mặt chẵn trên $6$ mặt.`],
+      [String.raw`Giá trị lớn nhất của $y=-x^2+4x$ trên $\mathbb{R}$ là`, ["$2$", "$0$", "$8$", "$4$"], 3, String.raw`$y=4-(x-2)^2\le 4$.`]
+    ]
+  };
+  const keep = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+
   async function landing() {
-    const [s, L, D] = await Promise.all([site(), S.list("lessons", [["published", true], ["public", true]]), S.list("drills", [["published", true], ["public", true]])]);
+    const [s, L, D, DK, SM] = await Promise.all([site(), S.list("lessons", [["published", true], ["public", true]]), S.list("drills", [["published", true], ["public", true]]), decks(), samples()]);
     const today = (new Date().getDay() + 6) % 7;
     const week = lines(s.schedule).map(([name, ...slots]) => `<div class="card"><h3>${h(name)}</h3><div class="week">${DAYS.map((d, i) => `<div class="${i === today ? "today" : ""}"><b>${d}</b>${slots.filter(x => x.startsWith(d + " ")).map(x => `<span>${h(x.slice(3)).replace("-", "<br>")}</span>`).join("")}</div>`).join("")}</div></div>`).join("");
     const docs = lines(s.docs).filter(d => link(d[1]));
-    const tel = s.phone.replace(/[^\d+]/g, "");
-    main.innerHTML = `<section class="hero split"><div><p class="pill">${h(s.badge)}</p><h1>${h(C.tenWeb)}</h1><p>${h(C.moTa)}</p>${loginBtns()}</div>
-<img src="img/logo.png" alt="Logo ${h(C.tenWeb)}" style="width:220px;max-width:60%;height:auto;aspect-ratio:1;border-radius:28px;background:#fff;padding:8px;box-sizing:border-box;display:block;margin:12px auto 0;flex:none"></section>
-<nav class="jump">${[["gt", "Giới thiệu"], ["thu", "Học thử"], ["lich", "Lịch học"], ["tl", "Tài liệu"], ["lh", "Liên hệ"]].map(([i, t]) => `<button data-j="${i}">${t}</button>`).join("")}</nav>
-<h2 id="gt">Học trên web này em có gì</h2><p>${h(s.about)}</p><div class="g3">${[["Học theo chương", "Lí thuyết, video, tài liệu PDF và bài tập của từng bài."], ["Chặng luyện", "Đi theo con đường từng ô, đạt từ 80% thì ô sáng vàng."], ["Thi online", "Có đồng hồ, chấm tự động, xem lời giải khi được công bố."], ["Bản đồ năng lực", "Thấy bài nào đã vững, bài nào còn yếu."]].map(([t, d]) => `<div class="card"><h3>${h(t)}</h3><p class="mut">${h(d)}</p></div>`).join("")}</div>
-<h2 id="thu">Học thử, không cần đăng nhập</h2>${lessonList(L, "#/bai/")}${D.map(d => `<a class="card row sp plain" href="#/chang/${d.id}"><b>${h(d.title)}</b><span class="tag">Chặng luyện</span></a>`).join("")}
-<h2 id="lich">Lịch học</h2>${week}
-<h2 id="tl">Tài liệu miễn phí</h2>${docs.map(([t, u]) => `<a class="card row sp plain" href="${h(u)}" target="_blank" rel="noopener"><b>${h(t)}</b><span class="mut">Mở</span></a>`).join("") || `<p class="mut">Tài liệu đang được cập nhật.</p>`}
-<h2 id="lh">Liên hệ</h2><div class="card"><h3>${h(s.teacher)}</h3><p>${h(s.address)}</p><div class="row">${tel ? `<a class="btn" href="tel:${tel}">Gọi ${h(s.phone)}</a>` : ""}${link(s.zalo) ? `<a class="btn" href="${h(s.zalo)}" target="_blank" rel="noopener">Nhắn Zalo</a>` : ""}${link(s.facebook) ? `<a class="btn" href="${h(s.facebook)}" target="_blank" rel="noopener">Facebook</a>` : ""}</div></div>`;
-    on("[data-j]", "click", b => document.getElementById(b.dataset.j).scrollIntoView({ behavior: "smooth" })); bindLogin();
+    const tel = s.phone.replace(/[^\d+]/g, ""), contact = s.teacher !== DEF.teacher || tel || link(s.zalo) || link(s.facebook);
+    main.innerHTML = `<section class="hero home"><div><p class="pill">${h(s.badge)}</p><h1>${h(C.tenWeb)}</h1><p>${h(C.moTa)}</p><p class="ask">Em học lớp mấy?</p><div class="gpick">${["10", "11", "12"].map(g => `<button type="button" data-g="${g}">Lớp ${g}</button>`).join("")}</div><div class="login">${loginBtns()}</div></div>
+<img src="img/logo.png" alt="Logo ${h(C.tenWeb)}"></section>
+<h2>Học ngay, không cần tài khoản</h2><div class="g3 big3" id="big"></div>
+<div id="quiz"></div>
+<div id="thu"></div>
+${week ? `<h2>Lịch học</h2>${week}` : ""}
+${docs.length ? `<h2>Tài liệu</h2>${docs.map(([t, u]) => `<a class="card row sp plain" href="${h(u)}" target="_blank" rel="noopener"><b>${h(t)}</b><span class="mut">Mở</span></a>`).join("")}` : ""}
+${contact ? `<h2>Liên hệ</h2><div class="card"><h3>${h(s.teacher)}</h3>${s.address !== DEF.address ? `<p>${h(s.address)}</p>` : ""}<div class="row">${tel ? `<a class="btn" href="tel:${tel}">Gọi ${h(s.phone)}</a>` : ""}${link(s.zalo) ? `<a class="btn" href="${h(s.zalo)}" target="_blank" rel="noopener">Nhắn Zalo</a>` : ""}${link(s.facebook) ? `<a class="btn" href="${h(s.facebook)}" target="_blank" rel="noopener">Facebook</a>` : ""}</div></div>` : ""}`;
+    bindLogin();
+    const $ = q => main.querySelector(q);
+    let g = keep.get("gk") || "12";
+    if (!QUIZ[g]) g = "12";
+    const quiz = () => {
+      const list = QUIZ[g], day = iso(), n = Math.floor(new Date(day + "T00:00Z").getTime() / 864e5), [q, opts, ok, why] = list[n % list.length];
+      const st = keep.get("dq") || {}, mine = (st.a || {})[g], done = mine && mine.day === day, streak = st.last === day || st.last === iso(1) ? st.streak || 0 : 0;
+      $("#quiz").innerHTML = `<div class="card quiz"><div class="row sp"><h2>🎯 Câu đố hôm nay · Toán ${g}</h2>${streak ? `<span class="tag warn">🔥 ${streak} ngày liền</span>` : ""}</div><div class="qq">${R(q)}</div><div class="qo">${opts.map((o, j) => `<button type="button" data-o="${j}" ${done ? "disabled" : ""} class="${done ? (j === ok ? "right" : j === mine.pick ? "wrong" : "") : ""}"><b>${"ABCD"[j]}</b><span>${R(o)}</span></button>`).join("")}</div>${done ? `<div class="sol"><b>${mine.pick === ok ? "Chính xác! 🎉" : "Chưa đúng, mai thử lại nhé."}</b> ${R(why)}</div>` : ""}</div>`;
+      on("[data-o]", "click", b => {
+        const cur = keep.get("dq") || {}, a = Object.assign({}, cur.a, { [g]: { day, pick: +b.dataset.o } });
+        keep.set("dq", { a, last: day, streak: cur.last === day ? cur.streak : cur.last === iso(1) ? (cur.streak || 0) + 1 : 1 }); quiz();
+      });
+    };
+    const show = () => {
+      main.querySelectorAll("[data-g]").forEach(b => { b.classList.toggle("on", b.dataset.g === g); b.setAttribute("aria-pressed", b.dataset.g === g); });
+      const l = L.filter(x => String(x.grade || "12") === g), d = D.filter(x => String(x.grade || "12") === g);
+      const nc = DK.filter(x => String(x.grade || "12") === g).reduce((t, x) => t + cardsOf(x).length, 0), ns = SM.filter(x => String(x.grade || "12") === g).length;
+      const count = (n, unit) => n ? `${n} ${unit}` : "Đang cập nhật";
+      $("#big").innerHTML = [["#thu", "b1", "🚩", "Luyện tập", count(d.length, "chặng"), "Làm câu nào biết đúng sai câu đó."], ["#/the", "b2", "🃏", "Sổ công thức", count(nc, "thẻ"), "Lật thẻ để nhớ công thức."], ["#/mau", "b3", "💡", "Bài giải mẫu", count(ns, "bài"), "Xem lời giải từng bước."]]
+        .map(([u, c, i, t, n, m]) => `<a class="card bigc ${c}" href="${u}"><div class="art">${i}</div><div><h3>${t}</h3><b>${n}</b><p class="mut">${m}</p></div></a>`).join("");
+      $("#big").querySelector(".b1").onclick = ev => { ev.preventDefault(); $("#thu").scrollIntoView({ behavior: "smooth" }); };
+      $("#thu").innerHTML = `<h2>Bài mở của Toán ${g}</h2>${l.length ? lessonList(l, "#/bai/") : ""}${d.map(x => `<a class="card row sp plain" href="#/chang/${h(x.id)}"><b>${h(x.title)}</b><span class="tag">Chặng luyện</span></a>`).join("")}${l.length || d.length ? "" : `<p class="card mut">Bài của Toán ${g} đang được cập nhật. Em thử câu đố và sổ công thức nhé.</p>`}`;
+      quiz();
+    };
+    on("[data-g]", "click", b => { g = b.dataset.g; keep.set("gk", g); show(); });
+    show();
   }
 
   async function gvSite() {
