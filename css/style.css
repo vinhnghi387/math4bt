@@ -177,3 +177,12 @@ button.danger{background:var(--bad);border-color:var(--bad);color:#fff}button.da
 .modal{position:fixed;inset:0;z-index:40;background:rgba(12,30,25,.55);display:grid;place-items:center;padding:16px}.modal .card{max-width:420px;width:100%;margin:0;max-height:90vh;overflow-y:auto}.modal h2{margin-top:0}.modal .row{justify-content:flex-end}
 .zone{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-color:#f0c4bf}
 td.acts button,td.acts .btn{padding:6px 10px;font-size:.88rem}
+/* Học kỳ 2 */
+.day{display:flex;gap:16px}.day time{flex:none;width:96px;font-weight:700;color:var(--board2);font-size:.9rem}.day>div{flex:1;min-width:0}.day h3{margin:0}.day .body,.keyf,.hw{margin-top:10px;overflow-x:auto}.keyf,.hw{border-radius:12px;padding:10px 14px;background:#fff7dd}.hw{background:#eaf2ff}
+.today{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.today .card{margin:0;display:flex;flex-direction:column;gap:2px}.today small{color:var(--mut);font-weight:700}
+.mis{display:flex;gap:14px;align-items:center}.mis>span{font-size:1.8rem}.mis>div{flex:1;min-width:0}.mis em{font-style:normal;font-weight:700}.mis.ok{background:var(--okbg)}.mis .meter{margin-top:8px}
+.race{display:flex;gap:12px;align-items:center;padding:12px 16px}.race b{width:110px;flex:none}.race .meter{flex:1}.race.me{border-color:var(--board2);border-width:2px}
+.mark{margin-left:auto;font-size:.82rem;padding:4px 10px;background:#fff;color:var(--mut);border:1px solid var(--line)}.mark[aria-pressed="true"]{background:#fff1c9;border-color:#e0a100;color:#7a5600}
+.qnav button.flag{border-color:#e0a100;box-shadow:0 0 0 2px #e0a100}
+.said{border-color:#b9d6f5;background:#f2f8ff}.said p{margin:6px 0 0}tr.nx input{flex:1;min-width:200px}
+@media(max-width:640px){.today{grid-template-columns:1fr}.day{flex-direction:column;gap:4px}}

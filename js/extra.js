@@ -199,7 +199,7 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
           xp = G.pts[id] - before;
         } else G = Object.assign({ xp: 0 }, G);
         Object.assign(G, { streak: run, day: day0 });
-        try { await S.set("progress", A.user().uid, { done: Object.assign({}, P.done, pass || P.done[id] ? { [id]: true } : {}, { _game: G }), wrong: Object.assign({}, P.wrong, rev ? {} : { [id]: [...missed] }) }); }
+        try { await S.set("progress", A.user().uid, { done: Object.assign({}, P.done, pass || P.done[id] ? { [id]: true } : {}, { _game: G }, pass && !rev ? { _wk: Object.assign(weekOf(P.done), { s: [...new Set([...(weekOf(P.done).s || []), id])] }) } : {}), wrong: Object.assign({}, P.wrong, rev ? {} : { [id]: [...missed] }) }); }
         catch (e) { toast("Chưa lưu được kết quả, em kiểm tra mạng nhé."); }
         syncRank().catch(() => {});
       } else if (!rev) xp = pointsOf(d, got, got);
@@ -351,6 +351,7 @@ ${L.length >= 3 && val(L[2]) > 0 ? `<div class="podium">${[1, 0, 2].map(i => `<d
   async function overview(lessonsHtml) {
     const [{ works: W, P, D }, me, DK, SM] = await Promise.all([mine(), S.get("users", A.user().uid), decks(), samples()]), G = game(P), run = streak(G);
     const k = String(A.khoi()), done = P.done || {};
+    const last = (await listOf("journal")).filter(forMe).sort(byDate)[0];
     const passed = D.filter(d => done[d.id]).length, bt = W.filter(w => w.kind === "bt"), de = W.filter(w => w.kind === "de");
     const count = a => a.filter(w => w.state === "done").length;
     const cs = DK.filter(d => d.grade === k).flatMap(cardsOf), known = done._cards || {}, nc = cs.filter(c => known[c.k]).length;
@@ -360,6 +361,7 @@ ${L.length >= 3 && val(L[2]) > 0 ? `<div class="podium">${[1, 0, 2].map(i => `<d
     const chip = (label, n, all, href) => { const p = all ? Math.round(n / all * 100) : 0; return `<a class="chip ${all && n === all ? "full" : ""}" href="${href}"><b>${all}</b> ${label} <em>${all && n === all ? "✓ " : ""}${p}%</em></a>`; };
     main.innerHTML = `<div class="welcome">${OWL}<div><small>Toán ${h(k)}${A.prof().lop ? " · Lớp " + h(A.prof().lop) : ""}</small><h1>Chào ${h(A.prof().name)}!</h1><p>Mỗi ngày tiến một chút là đủ.</p><a class="btn sun" href="#/chang">▶ Học tiếp</a></div><a class="xp" href="#/xephang"><b>${xpOf(P, D)}</b><span>XP · Xếp hạng</span></a></div>
 <div class="streak"><span>🔥</span><div><b>${run ? `Chuỗi ${run} ngày liên tiếp` : "Làm một chặng để bắt đầu chuỗi ngày của em"}</b><small>${run ? "Giữ lửa nhé, hôm nay học thêm một chặng." : "Chăm làm bài mỗi ngày để chuỗi dài thêm."}</small></div></div>
+<div class="today"><a class="card plain" href="#/nhatki"><small>📒 Buổi học gần nhất</small><b>${last ? h(last.title) : "Chưa có ghi chép"}</b><span class="mut">${last ? h(dmyS(last.date)) + (last.hw ? " · có bài về nhà" : "") : ""}</span></a><a class="card plain" href="#/nhiemvu"><small>🎯 Nhiệm vụ tuần</small><b>${(weekOf(done).s || []).length}/3 chặng · ${weekOf(done).c || 0}/15 thẻ</b><span class="mut">Bấm để xem và thi đua lớp</span></a></div>
 <div class="rings four">${ring(passed, D.length, "Chặng luyện", "#/chang")}${ring(count(bt), bt.length, "Bài tập", "#/bt")}${ring(count(de), de.length, "Đề thi", "#/thi")}${ring(nc, cs.length, "Thẻ công thức", "#/the")}</div>
 ${planView((me || {}).lotrinh, W, D, P)}
 <h2 class="sec">Việc cần làm</h2>${todo.length ? `<div class="works">${todo.map(workCard).join("")}</div>` : `<p class="card">🎉 Em không còn bài nào đang chờ.</p>`}${late ? `<p class="mut">⚠️ Có ${late} bài đã hết hạn.</p>` : ""}
@@ -413,22 +415,22 @@ Giao điểm của parabol với trục tung || $(0;c)$` });
   const decks = async () => { const d = await S.get("site", "cards"); return (d && d.decks) || DECKS; };
   const cardsOf = d => String(d.text || "").split("\n").map(line => { const i = line.indexOf("||"); if (i < 0) return null; const f = line.slice(0, i).trim(), b = line.slice(i + 2).trim(); if (!f || !b) return null; let n = 0; for (const ch of f) n = (n * 31 + ch.charCodeAt(0)) >>> 0; return { f, b, k: d.id + "_" + n.toString(36) }; }).filter(Boolean);
   async function cards(id) {
-    const [all, P] = await Promise.all([decks(), progress()]), known = Object.assign({}, (P.done || {})._cards);
+    const [all, P] = await Promise.all([decks(), progress()]), known = Object.assign({}, (P.done || {})._cards), srs = Object.assign({}, (P.done || {})._srs), wk = weekOf(P.done);
     const k = A.user() && !A.user().teacher ? String(A.khoi()) : "";
     const count = d => cardsOf(d).filter(c => known[c.k]).length;
     const deck = id && all.find(d => d.id === id);
     if (!deck) {
       const list = all.filter(d => (!k || d.grade === k) && cardsOf(d).length), other = all.filter(d => k && d.grade !== k && cardsOf(d).length);
-      const tile = d => { const n = cardsOf(d).length, m = count(d); return `<a class="card plain deck" href="#/the/${h(d.id)}"><small>Toán ${h(d.grade)}</small><h3>${h(d.title)}</h3>${meter(m, n)}<span class="mut">Đã thuộc ${m}/${n} thẻ</span></a>`; };
+      const tile = d => { const n = cardsOf(d).length, m = count(d); return `<a class="card plain deck" href="#/the/${h(d.id)}"><small>Toán ${h(d.grade)}</small><h3>${h(d.title)}</h3>${meter(m, n)}<span class="mut">Đã thuộc ${m}/${n} thẻ</span>${A.stu() && m ? `<br><span class="tag warn">${cardsOf(d).filter(c => isDue(c, known, srs)).length} thẻ cần ôn hôm nay</span>` : ""}</a>`; };
       main.innerHTML = `<h1>Thẻ công thức</h1><div class="card hero2">${OWL}<div><b>Mỗi ngày lật vài thẻ, công thức tự nhớ.</b><p class="mut">Nhìn mặt trước, tự nhớ lại, rồi lật thẻ để kiểm tra.${A.stu() ? "" : " Đăng nhập để web nhớ thẻ em đã thuộc."}</p></div></div>
 <div class="works">${list.map(tile).join("") || `<p class="mut">Lớp em chưa có bộ thẻ nào.</p>`}</div>${other.length ? `<h2>Ôn lại lớp khác</h2><div class="works">${other.map(tile).join("")}</div>` : ""}`;
       return;
     }
     const cs = cardsOf(deck);
-    let q = cs.filter(c => !known[c.k]); if (!q.length) q = cs.slice();
+    let q = cs.filter(c => isDue(c, known, srs)); if (!q.length) q = cs.slice();
     for (let i = q.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [q[i], q[j]] = [q[j], q[i]]; }
     let saving = Promise.resolve();
-    const save = () => { if (!A.stu()) return; const done = Object.assign({}, P.done, { _cards: Object.assign({}, known) }); P.done = done; saving = saving.then(() => S.set("progress", A.user().uid, { done, wrong: P.wrong || {} })).catch(() => toast("Chưa lưu được tiến độ thẻ.")); };
+    const save = () => { if (!A.stu()) return; const done = Object.assign({}, P.done, { _cards: Object.assign({}, known), _srs: Object.assign({}, srs), _wk: Object.assign({}, wk) }); P.done = done; saving = saving.then(() => S.set("progress", A.user().uid, { done, wrong: P.wrong || {} })).catch(() => toast("Chưa lưu được tiến độ thẻ.")); };
     const show = () => {
       const m = cs.filter(c => known[c.k]).length, c = q[0];
       const top = `<p><a href="#/the">← Các bộ thẻ</a></p><h1>${h(deck.title)}</h1>${meter(m, cs.length)}<p class="mut">Đã thuộc ${m}/${cs.length} thẻ</p>`;
@@ -440,8 +442,8 @@ Giao điểm của parabol với trục tung || $(0;c)$` });
       main.innerHTML = `${top}<button type="button" class="flash" id="flash" aria-live="polite"><span class="front">${R(c.f)}</span><span class="back" hidden>${R(c.b)}</span><small>Bấm để lật thẻ</small></button>
 <div class="row rate" hidden><button class="btn" id="no">🔁 Chưa thuộc</button><button class="btn pri" id="yes">✅ Đã thuộc</button></div>`;
       on("#flash", "click", () => { const f = main.querySelector("#flash"), back = f.querySelector(".back"); back.hidden = !back.hidden; f.classList.toggle("flipped", !back.hidden); main.querySelector(".rate").hidden = false; });
-      on("#no", "click", () => { known[c.k] = false; q.push(q.shift()); save(); show(); });
-      on("#yes", "click", () => { known[c.k] = true; q.shift(); save(); show(); if (!q.length) confetti(); });
+      on("#no", "click", () => { rate(srs, c.k, false); wk.c = (wk.c || 0) + 1; known[c.k] = false; q.push(q.shift()); save(); show(); });
+      on("#yes", "click", () => { rate(srs, c.k, true); wk.c = (wk.c || 0) + 1; known[c.k] = true; q.shift(); save(); show(); if (!q.length) confetti(); });
     };
     show();
   }
@@ -680,5 +682,84 @@ Vậy đỉnh $I(2;-1)$, trục đối xứng là đường thẳng $x=2$.` });
 <h2 class="sec">Bài nộp gần đây</h2>${recent.length ? `<div class="tw"><table><tr><th>Học sinh</th><th>Bài</th><th>Nộp lúc</th></tr>${recent.map(s => { const u = users.find(u => u.id === s.uid), e = E.find(e => e.id === s.examId); return `<tr><td><a href="#/gv/hs/${u.id}">${h(u.name)}</a></td><td><a href="#/gv/kq/${e.id}">${h(e.title)}</a></td><td>${dt(s.submittedAt)}</td></tr>`; }).join("")}</table></div>` : `<p class="card mut">Chưa có bài nộp nào.</p>`}`;
   }
 
-  return { gvHome, gvStats, sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
+  // ===== HỌC KỲ 2: NHẬT KÍ BUỔI HỌC, NHIỆM VỤ TUẦN, PHỤ ĐẠO, NHẬN XÉT, ÔN THẺ ĐÚNG LÚC =====
+  const iso = back => new Date(Date.now() - (back || 0) * 864e5).toLocaleDateString("sv-SE");
+  const weekId = () => iso((new Date().getDay() + 6) % 7); // ngày thứ Hai của tuần này
+  const weekOf = done => { const w = (done || {})._wk || {}; return w.w === weekId() ? w : { w: weekId(), s: [], c: 0 }; };
+  // Thẻ đã thuộc hiện lại sau 1, 3, 7, 14, 30 ngày; chưa thuộc thì ôn ngay
+  const GAP = [1, 3, 7, 14, 30];
+  const isDue = (c, known, srs) => !known[c.k] || !srs[c.k] || srs[c.k][1] <= iso();
+  const rate = (srs, key, ok) => { const lv = ok ? Math.min((srs[key] ? srs[key][0] : 0) + 1, GAP.length) : 0; srs[key] = [lv, lv ? iso(-GAP[lv - 1]) : iso()]; };
+  const dmyS = s => String(s || "").split("-").reverse().join("/");
+  const listOf = async id => { const d = await S.get("site", id); return (d && d.list) || []; };
+  const classList = async () => listOf("classes");
+  const nid = () => "n" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const gradeOpts = v => ["12", "11", "10"].map(g => `<option ${String(v) === g ? "selected" : ""}>${g}</option>`).join("");
+  const forMe = x => String(x.grade) === String(A.khoi()) && (!x.lop || x.lop === (A.prof() || {}).lop);
+  const entry = (e, extra) => `<article class="card day"><time>${h(dmyS(e.date))}</time><div><h3>${h(e.title)}</h3><span class="mut">${e.lop ? "Lớp " + h(e.lop) : "Toán " + h(e.grade)}</span>${e.content ? `<div class="body">${R(e.content)}</div>` : ""}${e.formulas ? `<div class="keyf"><b>Cần nhớ</b><div>${R(e.formulas)}</div></div>` : ""}${e.hw ? `<div class="hw"><b>Bài về nhà</b><div>${R(e.hw)}</div></div>` : ""}${extra || ""}</div></article>`;
+  const byDate = (a, b) => String(b.date).localeCompare(String(a.date));
+
+  async function journal() {
+    const L = (await listOf("journal")).filter(forMe).sort(byDate);
+    main.innerHTML = `<h1>Nhật kí lớp</h1><p class="mut">Nghỉ buổi nào, em xem lại ở đây.</p>${L.map(e => entry(e)).join("") || `<div class="card empty"><h3>Chưa có buổi nào</h3><p class="mut">${h(C.goiLa)} ghi xong buổi học thì em sẽ thấy ở đây.</p></div>`}`;
+  }
+  async function gvJournal(id) {
+    const [L, cl] = await Promise.all([listOf("journal"), classList()]);
+    const e = id === "moi" ? { id: nid(), grade: "12", lop: "", date: iso(), title: "", content: "", formulas: "", hw: "" } : L.find(x => x.id === id);
+    if (!e) {
+      main.innerHTML = `<div class="row sp"><h1>Nhật kí lớp</h1><a class="btn pri" href="#/gv/nhatki/moi">+ Ghi buổi học</a></div>${L.sort(byDate).map(x => entry(x, `<p><a class="btn" href="#/gv/nhatki/${h(x.id)}">Sửa</a></p>`)).join("") || `<div class="card empty"><h3>Chưa ghi buổi nào</h3><p class="mut">Sau mỗi buổi, thầy ghi vài dòng: học gì, công thức cần nhớ, bài về nhà.</p></div>`}`;
+      return;
+    }
+    const F = (n, t, rows, ph) => `<label class="f">${t}<textarea name="${n}" rows="${rows}" placeholder="${h(ph)}">${h(e[n])}</textarea></label>`;
+    main.innerHTML = `<p><a href="#/gv/nhatki">← Nhật kí lớp</a></p><h1>${id === "moi" ? "Ghi buổi học" : "Sửa buổi học"}</h1><form class="card"><div class="g2"><label class="f">Ngày học<input type="date" name="date" required value="${h(e.date)}"></label><label class="f">Dành cho<select name="who">${["12", "11", "10"].map(g => `<option value="k${g}" ${!e.lop && String(e.grade) === g ? "selected" : ""}>Cả khối ${g}</option>`).join("")}${cl.map(c => `<option value="l${h(c.name)}" ${e.lop === c.name ? "selected" : ""}>Lớp ${h(c.name)}</option>`).join("")}</select></label></div>
+<label class="f">Tên buổi học<input name="title" required maxlength="120" value="${h(e.title)}" placeholder="Ví dụ: Tích phân từng phần"></label>${F("content", "Nội dung chính (công thức đặt giữa hai dấu $)", 5, "Hôm nay lớp học…")}${F("formulas", "Công thức cần nhớ", 3, "$\\int u\\,dv = uv-\\int v\\,du$")}${F("hw", "Bài về nhà", 3, "Làm bài 1 đến 5 trang…")}
+<div class="row"><button class="pri">Lưu</button>${id === "moi" ? "" : `<button type="button" class="bad" id="del">Xóa buổi này</button>`}</div></form>`;
+    const store = async list => { await S.set("site", "journal", { list }); toast("Đã lưu."); go("#/gv/nhatki"); };
+    on("form", "submit", async (f, ev) => {
+      ev.preventDefault(); const v = n => f.elements[n].value.trim(), who = v("who"), lop = who[0] === "l" ? who.slice(1) : "";
+      const grade = lop ? String((cl.find(c => c.name === lop) || {}).grade || "12") : who.slice(1);
+      await store(L.filter(x => x.id !== e.id).concat({ id: e.id, date: v("date"), title: v("title"), content: v("content"), formulas: v("formulas"), hw: v("hw"), lop, grade }));
+    });
+    if (id !== "moi") delBtn("#del", () => store(L.filter(x => x.id !== e.id)));
+  }
+
+  async function missions() {
+    if (!A.stu()) { main.innerHTML = `<h1>Nhiệm vụ tuần</h1><p class="card">Mục này dành cho học sinh đã được duyệt vào lớp.</p>`; return; }
+    const uid = A.user().uid, [P, subs, E, ranks] = await Promise.all([progress(), S.list("submissions", [["uid", uid]]), S.list("exams", [["published", true]]), S.list("rank").catch(() => [])]);
+    const w = weekOf(P.done), from = new Date(weekId() + "T00:00").getTime();
+    const nop = subs.filter(s => s.status === "done" && s.submittedAt >= from && E.some(e => e.id === s.examId)).length;
+    const M = [["🚩", "Qua 3 chặng luyện", (w.s || []).length, 3, "#/chang"], ["📝", "Nộp 1 bài tập hoặc đề thi", nop, 1, "#/bt"], ["🃏", "Ôn 15 lượt thẻ công thức", w.c || 0, 15, "#/the"]];
+    const xong = M.filter(m => m[2] >= m[3]).length;
+    const cls = {}; ranks.filter(r => r.lop).forEach(r => (cls[r.lop] = cls[r.lop] || []).push(r.xp || 0));
+    const race = Object.entries(cls).map(([lop, a]) => ({ lop, n: a.length, tb: Math.round(a.reduce((x, y) => x + y, 0) / a.length) })).sort((a, b) => b.tb - a.tb), top = Math.max(1, ...race.map(r => r.tb));
+    main.innerHTML = `<h1>Nhiệm vụ tuần</h1><p class="mut">Tuần từ ${dmyS(weekId())}. Thứ Hai tuần sau có nhiệm vụ mới.</p>
+<div class="card hero2">${OWL}<div><b>${xong === 3 ? "🎉 Em đã hoàn thành cả tuần!" : `Xong ${xong}/3 nhiệm vụ`}</b>${meter(xong, 3)}</div></div>
+${M.map(([i, t, n, all, href]) => `<a class="card plain mis ${n >= all ? "ok" : ""}" href="${href}"><span>${n >= all ? "✅" : i}</span><div><b>${t}</b>${meter(Math.min(n, all), all)}</div><em>${Math.min(n, all)}/${all}</em></a>`).join("")}
+<h2 class="sec">Thi đua giữa các lớp</h2>${race.length ? race.map((r, i) => `<div class="card race ${r.lop === A.prof().lop ? "me" : ""}"><b>${i + 1}. ${h(r.lop)}</b><div class="meter"><i style="width:${r.tb / top * 100}%"></i></div><span>${r.tb} XP/em</span></div>`).join("") + `<p class="mut">Tính theo XP trung bình mỗi em đang có trên bảng xếp hạng.</p>` : `<p class="card mut">Chưa có điểm để so.</p>`}`;
+  }
+
+  async function tutor() {
+    if (!A.stu()) { main.innerHTML = `<h1>Phụ đạo</h1><p class="card">Mục này dành cho học sinh đã được duyệt vào lớp.</p>`; return; }
+    const uid = A.user().uid, L = (await listOf("tutor")).filter(s => String(s.grade) === String(A.khoi()) && s.date >= iso()).sort((a, b) => a.date.localeCompare(b.date));
+    let mine = [];
+    try { mine = await S.list("signups", [["uid", uid]]); } catch (e) { return main.innerHTML = `<h1>Phụ đạo</h1><p class="card">Mục này chưa mở, em quay lại sau nhé.</p>`; }
+    main.innerHTML = `<h1>Đăng ký phụ đạo</h1><p class="mut">Chỗ nào chưa hiểu, em ghi ra để ${h(C.goiLa)} chuẩn bị.</p>${L.map(s => { const m = mine.find(x => x.slot === s.id); return `<form class="card slot" data-slot="${h(s.id)}"><div class="row sp"><h3>${h(dmyS(s.date))} · ${h(s.time)}</h3>${m ? `<span class="tag ok">Đã đăng ký</span>` : ""}</div><p class="mut">${h(s.place)}</p><label class="f">Em muốn hỏi phần nào?<input name="topic" maxlength="280" required value="${h(m ? m.topic : "")}" placeholder="Ví dụ: tích phân đổi biến"></label><div class="row"><button class="pri">${m ? "Cập nhật" : "Đăng ký"}</button>${m ? `<button type="button" data-bo="${h(s.id)}">Hủy đăng ký</button>` : ""}</div></form>`; }).join("") || `<div class="card empty"><h3>Chưa có buổi phụ đạo nào</h3><p class="mut">Khi ${h(C.goiLa)} mở buổi mới, em đăng ký ở đây.</p></div>`}`;
+    main.querySelectorAll("form.slot").forEach(f => f.onsubmit = async ev => { ev.preventDefault(); const slot = f.dataset.slot, u = A.prof(); try { await S.set("signups", slot + "_" + uid, { slot, uid, name: u.name, lop: u.lop, topic: f.elements.topic.value.trim(), at: Date.now() }); } catch (x) { return toast("Chưa đăng ký được."); } toast("Đã đăng ký."); tutor(); });
+    on("[data-bo]", "click", async b => { await S.del("signups", b.dataset.bo + "_" + uid); toast("Đã hủy."); tutor(); });
+  }
+  async function gvTutor() {
+    const L = (await listOf("tutor")).sort((a, b) => b.date.localeCompare(a.date));
+    let su = [], blocked = false;
+    try { su = await S.list("signups"); } catch (e) { blocked = true; }
+    main.innerHTML = `<h1>Phụ đạo</h1>${blocked ? `<p class="card tag no">Chưa nhận được đăng ký: thầy cần dán luật mới (firestore.rules) vào Firebase rồi bấm Publish.</p>` : ""}<form class="card" id="nb"><h3>Mở buổi mới</h3><div class="g2"><label class="f">Ngày<input type="date" name="date" required min="${iso()}"></label><label class="f">Giờ<input name="time" required maxlength="30" placeholder="18:00 - 19:30"></label><label class="f">Địa điểm hoặc link<input name="place" maxlength="120" placeholder="Phòng 12A10"></label><label class="f">Khối<select name="grade">${gradeOpts("12")}</select></label></div><button class="pri">Mở buổi</button></form>
+${L.map(s => { const a = su.filter(x => x.slot === s.id); return `<div class="card"><div class="row sp"><h3>${h(dmyS(s.date))} · ${h(s.time)}</h3><span class="tag ${s.date < iso() ? "" : "ok"}">${s.date < iso() ? "Đã qua" : "Toán " + h(s.grade)}</span></div><p class="mut">${h(s.place)} · ${a.length} em đăng ký</p>${a.length ? `<ul>${a.map(x => `<li><b>${h(x.name)}</b> (${h(x.lop)}): ${h(x.topic)}</li>`).join("")}</ul>` : ""}<button class="bad" data-x="${h(s.id)}">Xóa buổi</button></div>`; }).join("")}`;
+    const store = list => S.set("site", "tutor", { list });
+    on("#nb", "submit", async (f, ev) => { ev.preventDefault(); const v = n => f.elements[n].value.trim(); await store(L.concat({ id: nid(), date: v("date"), time: v("time"), place: v("place"), grade: v("grade") })); toast("Đã mở buổi."); gvTutor(); });
+    on("[data-x]", "click", async b => { if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Bấm lần nữa để xóa"; return; } await store(L.filter(x => x.id !== b.dataset.x)); gvTutor(); });
+  }
+
+  // Lời nhận xét của giáo viên trên từng bài nộp: notes/{mã bài nộp}
+  const noteOf = async sid => { try { return await S.get("notes", sid); } catch (e) { return null; } };
+
+  return { journal, gvJournal, missions, tutor, gvTutor, noteOf, gvHome, gvStats, sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
 };
