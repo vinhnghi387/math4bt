@@ -386,8 +386,9 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
     const k = kind || "de", other = k === "de" ? "bt" : "de";
     const [E, L, U, subs, C2] = await Promise.all([S.list("exams"), S.list("lessons"), S.list("users"), S.list("submissions"), classes()]);
     const a = E.filter(e => kindOf(e) === k).sort((x, y) => (y.openAt || 0) - (x.openAt || 0)), us = U.filter(u => u.status === "approved");
-    const lost = {}; subs.filter(s => !E.some(e => e.id === s.examId)).forEach(s => (lost[s.examId] = lost[s.examId] || []).push(s));
-    const rescue = Object.entries(lost).map(([x, a]) => { const at = Math.max(...a.map(s => s.submittedAt || s.startedAt || 0)); return `<div class="card said"><h3>⚠️ ${a.length} bài làm của một đề đã bị xóa</h3><p class="mut">${at ? "Nộp ngày " + new Date(at).toLocaleDateString("vi-VN") + ". " : ""}Bài làm của học sinh vẫn còn. Dán lại đúng nội dung TeX cũ (đúng thứ tự câu) thì điểm hiện lại.</p><a class="btn" href="#/gv/de/kp_${h(x)}">Tạo lại đề này</a></div>`; }).join("");
+    const off = ((await S.get("site", "hidden")) || {}).list || [];
+    const lost = {}; subs.filter(s => !off.includes(s.examId) && !E.some(e => e.id === s.examId)).forEach(s => (lost[s.examId] = lost[s.examId] || []).push(s));
+    const rescue = Object.entries(lost).map(([x, a]) => { const at = Math.max(...a.map(s => s.submittedAt || s.startedAt || 0)); return `<div class="card said"><h3>⚠️ ${a.length} bài làm của một đề đã bị xóa</h3><p class="mut">${at ? "Nộp ngày " + new Date(at).toLocaleDateString("vi-VN") + ". " : ""}Bài làm của học sinh vẫn còn. Dán lại đúng nội dung TeX cũ (đúng thứ tự câu) thì điểm hiện lại.</p><div class="row"><a class="btn" href="#/gv/de/kp_${h(x)}">Tạo lại đề này</a><button data-hide="${h(x)}">Ẩn thông báo</button><button class="bad" data-wipe="${h(x)}">Xóa hẳn ${a.length} bài làm</button></div></div>`; }).join("");
     const card = e => {
       const g = String(examGrade(e, L) || ""), need = us.filter(u => { const c = String((C2.find(c => c.name === u.lop) || {}).grade || ""); return !g || !c || g === c; });
       const done = need.filter(u => subs.some(s => s.examId === e.id && s.uid === u.id && s.status === "done")).length;
@@ -397,6 +398,12 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
 <div class="row"><a class="btn pri" href="#/gv/kq/${e.id}">Kết quả</a><a class="btn" href="#/gv/xem/${e.id}">Xem</a><a class="btn" href="#/gv/de/${e.id}">Sửa</a><button data-mv="${e.id}">Chuyển sang ${KIND[other]}</button></div></div>`;
     };
     main.innerHTML = `<div class="row sp"><h1>${KIND[k]}</h1><a class="btn pri" href="#/gv/de/${k === "bt" ? "moibt" : "moi"}">+ Thêm ${KIND[k].toLowerCase()}</a></div>${rescue}${a.length ? `<input id="tim" type="search" placeholder="Tìm theo tên…" aria-label="Tìm theo tên">${a.map(card).join("")}` : `<div class="card empty"><h3>Chưa có ${KIND[k].toLowerCase()} nào</h3><p class="mut">Bấm “Thêm ${KIND[k].toLowerCase()}”, dán nội dung TeX rồi lưu. Học sinh sẽ thấy ngay khi bài được bật “Hiện cho học sinh”.</p></div>`}`;
+    on("[data-hide]", "click", async b => { await S.set("site", "hidden", { list: off.concat(b.dataset.hide) }); toast("Đã ẩn. Bài làm của học sinh vẫn còn."); gvExams(null, k); });
+    on("[data-wipe]", "click", async b => {
+      if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Bấm lần nữa để xóa, không lấy lại được"; return; }
+      b.disabled = true; for (const x of lost[b.dataset.wipe]) { try { await S.del("notes", x.id); } catch (e) {} await S.del("submissions", x.id); }
+      toast("Đã xóa bài làm."); gvExams(null, k);
+    });
     on("#tim", "input", el => { const q = el.value.trim().toLowerCase(); document.querySelectorAll(".gvw").forEach(c => c.hidden = !c.dataset.t.includes(q)); });
     on("[data-mv]", "click", async b => { await S.set("exams", b.dataset.mv, { kind: other }); toast("Đã chuyển sang " + KIND[other] + "."); gvExams(null, k); });
   }
