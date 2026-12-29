@@ -48,3 +48,6 @@ body.student nav.open .more{color:var(--brand);font-weight:700}
 @media(min-width:701px){.duo .q:has(.opt){grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* Nút thoát: lần bấm đầu hiện chữ "Thoát?" nên nút giãn thành viên thuốc */
 .duo .x[data-sure]{width:auto;padding:0 18px;border-radius:30px;white-space:nowrap;font-size:1rem;font-weight:700}
+/* Thanh % phần bài đã làm trên ô chặng */
+.road li div .part{display:block;width:100%;min-width:120px;height:8px;margin-top:6px;border-radius:4px;background:#e3e8f2;overflow:hidden}
+.road li div .part>span{display:block;height:100%;background:var(--accent)}

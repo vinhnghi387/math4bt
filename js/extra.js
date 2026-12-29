@@ -128,7 +128,8 @@ ${contact ? `<h2>Liên hệ</h2><div class="card"><h3>${h(s.teacher)}</h3>${s.ad
       const basic = G.filter(d => !d.advanced), adv = G.filter(d => d.advanced);
       const node = (d, i) => {
         const done = P.done[d.id], now = next && d.id === next.id, p = pct(d, P);
-        return `<li class="${done ? "done" : now ? "now" : ""}${d.advanced ? " adv" : ""} s${i % 4}"><a href="#/chang/${d.id}"><i>${now ? `<em>Học ô này nhé!</em>` : ""}<span>${done ? "★" : i + 1}</span></i><div><b>${h(d.title)}</b><small>${d.questions.length} câu${p === null ? "" : " · " + Math.round(p * 100) + "%"}${boss && !d.published ? " · đang ẩn" : ""}</small></div></a>${boss ? `<a class="edit" href="#/gv/chang/${d.id}">✎ Sửa</a>` : ""}</li>`;
+        const r = ((P.done || {})._run || {})[d.id], part = r && r.n === d.questions.length && r.a.length ? Math.round(r.a.length / r.n * 100) : null;
+        return `<li class="${done ? "done" : now ? "now" : ""}${d.advanced ? " adv" : ""} s${i % 4}"><a href="#/chang/${d.id}"><i>${now ? `<em>Học ô này nhé!</em>` : ""}<span>${done ? "★" : i + 1}</span></i><div><b>${h(d.title)}</b><small>${d.questions.length} câu${part !== null ? " · Đã làm " + part + "%" : p === null ? "" : " · đúng " + Math.round(p * 100) + "%"}${boss && !d.published ? " · đang ẩn" : ""}</small>${part === null ? "" : `<span class="part"><span style="width:${part}%"></span></span>`}</div></a>${boss ? `<a class="edit" href="#/gv/chang/${d.id}">✎ Sửa</a>` : ""}</li>`;
       };
       const all = G.length, pc = all ? Math.round(count(G) / all * 100) : 0;
       const review = (x, a) => {
@@ -189,11 +190,16 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
   async function drill(id) {
     const [D, P] = await Promise.all([drills(), progress()]); const rev = id.startsWith("on~"), d = rev ? reviewDrill(D, id) : D.find(x => x.id === id);
     if (!d) return go("#/chang");
-    const total = d.questions.length, queue = d.questions.map((_, i) => i), missed = new Set();
-    let solved = 0, combo = 0, xp = 0, ans = {}, right = 0;
+    const total = d.questions.length;
+    // Lượt đang làm dở (lưu trong done._run): mở lại thì làm tiếp. Thầy đổi số câu thì bỏ lượt cũ.
+    const saved = A.stu() && !rev ? ((P.done || {})._run || {})[id] : null;
+    const run = saved && saved.n === total && Array.isArray(saved.a) && saved.a.every(i => i < total) ? saved : null;
+    const answered = new Set(run ? run.a : []), queue = d.questions.map((_, i) => i).filter(i => !answered.has(i)), missed = new Set(run ? run.m : []);
+    let solved = answered.size, combo = 0, xp = 0, ans = {}, right = answered.size - missed.size;
     const scored = A.stu() && !rev, old = game(P);
-    const had = (old.best || {})[id], known = (old.first || {})[id] != null ? old.first[id] : had; // undefined = chưa chơi bao giờ
-    const before = (old.pts || {})[id] != null ? old.pts[id] : had != null ? pointsOf(d, known, had) : known != null ? pointsOf(d, known, known) : 0;
+    const had = (old.best || {})[id];
+    const known = run && run.f ? undefined : (old.first || {})[id] != null ? old.first[id] : had; // undefined = đang ở lần làm đầu
+    const before = run ? run.b : (old.pts || {})[id] != null ? old.pts[id] : had != null ? pointsOf(d, known, had) : known != null ? pointsOf(d, known, known) : 0;
     let saving = Promise.resolve();
     const gameWith = (first, best) => {
       const G = Object.assign({ xp: 0, streak: 0, day: "" }, game(P));
@@ -204,10 +210,12 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
       return G;
     };
     const keep = () => {
-      if (!scored || known != null) return;
-      P.done = Object.assign({}, P.done, { _game: gameWith(right) });
+      if (!scored) return;
+      const more = { _run: Object.assign({}, (P.done || {})._run, { [id]: { a: [...answered], m: [...missed], n: total, f: known == null, b: before } }) };
+      if (known == null) more._game = gameWith(right);
+      P.done = Object.assign({}, P.done, more);
       const done = P.done;
-      saving = saving.then(() => S.set("progress", A.user().uid, { done, wrong: P.wrong || {} })).catch(() => {});
+      saving = saving.then(() => S.set("progress", A.user().uid, { done, wrong: P.wrong || {} })).catch(() => toast("Chưa lưu được bài đang làm, em kiểm tra mạng nhé."));
     };
     main.innerHTML = `<div class="duo" tabindex="-1"><header><button class="x" aria-label="Thoát">✕</button><div class="prog"><i></i></div><b class="count"></b></header><div class="stage"></div><footer></footer><a class="calc" data-calc href="https://vinacalapp.pages.dev/" target="_blank" rel="noopener">🧮 Máy tính</a></div>`;
     const box = main.querySelector(".duo"), stage = box.querySelector(".stage"), foot = box.querySelector("footer");
@@ -232,7 +240,7 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
     // peek: em bấm "Xem đáp án", câu đó tính là chưa đúng
     function check(peek) {
       const n = queue[0], q = d.questions[n], k = d.keys[n], ok = !peek && T.grade([q], [k], ans).per[0].ok;
-      queue.shift(); solved++; // mỗi câu làm một lần
+      queue.shift(); solved++; answered.add(n); // mỗi câu làm một lần
       if (ok) { combo++; right++; }
       else { missed.add(n); combo = 0; }
       keep();
@@ -256,7 +264,7 @@ ${secs.map((x, n) => { const a = L.filter(d => sec(d) === x); return `<div class
           xp = G.pts[id] - before;
         } else G = Object.assign({ xp: 0 }, G);
         Object.assign(G, { streak: run, day: day0 });
-        try { await S.set("progress", A.user().uid, { done: Object.assign({}, P.done, pass || P.done[id] ? { [id]: true } : {}, { _game: G }, pass && !rev ? { _wk: Object.assign(weekOf(P.done), { s: [...new Set([...(weekOf(P.done).s || []), id])] }) } : {}), wrong: Object.assign({}, P.wrong, rev ? {} : { [id]: [...missed] }) }); }
+        try { await S.set("progress", A.user().uid, { done: Object.assign({}, P.done, pass || P.done[id] ? { [id]: true } : {}, { _game: G, _run: Object.assign({}, P.done._run, { [id]: null }) }, pass && !rev ? { _wk: Object.assign(weekOf(P.done), { s: [...new Set([...(weekOf(P.done).s || []), id])] }) } : {}), wrong: Object.assign({}, P.wrong, rev ? {} : { [id]: [...missed] }) }); }
         catch (e) { toast("Chưa lưu được kết quả, em kiểm tra mạng nhé."); }
         syncRank().catch(() => {});
       } else if (!rev) xp = pointsOf(d, got, got);
@@ -269,7 +277,8 @@ ${rev ? `<p class="mut">Ôn bài để nhớ lâu, không tính điểm.</p>` : 
       beep(true);
       if (pass) confetti();
     }
-    ask();
+    if (run && queue.length) toast("Em làm tiếp, còn " + queue.length + " câu.");
+    if (queue.length) ask(); else { top(); win(); }
   }
   async function gvDrills(id) {
     if (id) {
