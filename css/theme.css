@@ -51,3 +51,68 @@ body.student nav.open .more{color:var(--brand);font-weight:700}
 /* Thanh % phần bài đã làm trên ô chặng */
 .road li div .part{display:block;width:100%;min-width:120px;height:8px;margin-top:6px;border-radius:4px;background:#e3e8f2;overflow:hidden}
 .road li div .part>span{display:block;height:100%;background:var(--accent)}
+/* Bài tập theo khối và chương */
+.chtabs{display:flex;gap:8px;margin:0 0 14px}.chtabs button{flex:1;max-width:180px;border-radius:14px;padding:8px;font-weight:700}.chtabs button small{display:block;font-weight:400;opacity:.8}.chtabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+details.ch{background:#fff;border:1px solid var(--line);border-radius:14px;padding:0 14px;margin:0 0 10px}details.ch>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;padding:14px 0;list-style:none}details.ch>summary::-webkit-details-marker{display:none}details.ch>summary b::before{content:"▸";display:inline-block;width:1.1em;color:var(--brand)}details.ch[open]>summary b::before{content:"▾"}details.ch>summary .tag{flex:none}details.ch[open]{padding-bottom:12px}details.ch.empty0>summary b{color:var(--mut);font-weight:500}details.ch>.lessons{margin-bottom:12px}
+details.ch.loose{border-color:var(--accent)}label.f.mv{margin:-4px 0 16px}
+
+/* Lộ trình của em */
+ol.lt{list-style:none;margin:0;padding:0}
+.lt li{position:relative;padding-left:46px}
+.lt li::before{content:"";position:absolute;left:16px;top:0;bottom:0;width:3px;background:var(--line)}
+.lt li>i{position:absolute;left:3px;top:12px;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid var(--line);display:grid;place-items:center;font-style:normal;font-size:.8rem}
+.lt li.done>i{background:var(--brand);border-color:var(--brand);color:#fff}
+.lt li.now>i{border-color:var(--accent);box-shadow:0 0 0 5px #ff7a1a33}
+.lt li.lock details{opacity:.65}
+.lt h4{margin:12px 0 6px}
+/* Bản đồ năng lực */
+.heat td:not(:first-child),.heat th:not(:first-child){text-align:center}
+.heat td small{display:block;font-size:.72rem;opacity:.75}
+.heat td.ok{background:var(--okbg);color:var(--ok);font-weight:700}
+.heat td.warn{background:#fff1c9;color:#7a5600;font-weight:700}
+.heat td.no{background:var(--badbg);color:var(--bad);font-weight:700}
+
+/* Dạng toán */
+.tag.dang{background:#eef0fb;color:var(--navy)}
+.dr{padding:10px 0;border-bottom:1px solid var(--line)}.dr:last-child{border-bottom:0}
+/* Cú vượt sông (nhân vật tự vẽ) */
+.river{margin:0 0 14px}
+.water{position:relative;height:110px;margin-top:6px;border-radius:16px;background:linear-gradient(#bfe6f7,#6cbcdf);border-left:10px solid #7fae6b;border-right:10px solid #7fae6b;overflow:hidden}
+.water i{position:absolute;bottom:18px;width:8%;max-width:46px;height:16px;border-radius:50%;background:#8a8f99;transform:translateX(-10%)}
+.water .me{position:absolute;bottom:28px;width:52px;transform:translateX(-18%);transition:left .6s cubic-bezier(.3,-.6,.5,1.4)}
+.water .me .owl{width:52px;height:52px;display:block}
+@media (prefers-reduced-motion:reduce){.water .me{transition:none}}
+/* Nuôi cú */
+a.pet{display:flex;align-items:center;gap:14px}a.pet>div{flex:1}a.pet .owl{flex:none;width:80px;height:80px}
+.petroom{text-align:center;background:linear-gradient(#e6f5ff,#fff 60%)}.petroom h2{margin:4px 0 0}.gold{text-align:right;margin:0;font-size:1.1rem}
+.stagebox{height:200px;display:flex;align-items:flex-end;justify-content:center}
+.stagebox .owl{width:110px;height:114px}.stagebox .pet1{width:130px;height:134px}.stagebox .pet2{width:152px;height:157px}.stagebox .pet3{width:172px;height:178px}.stagebox .pet4{width:192px;height:198px}
+.stagebox.hop .owl{animation:hop .7s ease}@keyframes hop{30%{transform:translateY(-22px) rotate(-6deg)}60%{transform:translateY(0) rotate(5deg)}80%{transform:translateY(-8px)}}
+@media (prefers-reduced-motion:reduce){.stagebox.hop .owl{animation:none}}
+.say{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 12px;display:inline-block}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}.shop button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 6px;border-radius:14px;background:#fff;height:auto}.shop span{font-size:1.8rem}.shop em{font-style:normal;font-weight:700}.shop button:disabled{opacity:.45}
+#pn input{flex:1;min-width:140px}
+
+/* Đấu trường toán và ôn dạng 3 bước */
+.arena{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.arena>div{position:relative;display:grid;justify-items:center;gap:2px;padding:12px 4px;border:2px solid #8883;border-radius:14px}
+.arena .you{border-color:#f6b91a;background:#f6b91a1f}
+.arena span{font-size:1.8rem;line-height:1.2}
+.arena small{text-align:center}
+.arena b{font-size:1.4rem}
+.arena em{position:absolute;top:-8px;right:-4px;padding:1px 8px;border-radius:99px;background:#1f8a4c;color:#fff;font-style:normal;font-weight:700;font-size:.8rem}
+.step h2 i{display:inline-grid;place-items:center;width:1.6em;height:1.6em;margin-right:6px;border-radius:50%;background:#f6b91a;color:#14224a;font-style:normal;font-size:.9em}
+
+/* In đề cương theo dạng */
+#sheet{background:#fff;color:#111;border:1px solid #8883;border-radius:12px;padding:20px;overflow-wrap:anywhere}
+.phead{text-align:center;border-bottom:2px solid #14224a;margin-bottom:12px}.phead h1{margin:4px 0}
+.pd{display:flow-root;margin-bottom:18px}.pd h2{font-size:1.2rem;color:#14224a}
+.pqr{float:right;margin:0 0 8px 12px;text-align:center;font-size:.75rem}.pqr img{width:96px;height:96px;display:block}
+.ppbox{display:flow-root;border:1px solid #14224a;border-radius:8px;padding:8px 12px}
+.pq{margin:8px 0}.po{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 12px;margin-top:4px}
+.ptf{display:flex;justify-content:space-between;gap:12px;padding-left:12px}.ptf span{white-space:nowrap}
+.pkey{border-top:2px dashed #888}
+@media print{@page{size:A4;margin:14mm}
+#sheet{border:0;padding:0;font-size:11.5pt}
+body.student main,main{max-width:none;margin:0;padding:0}main>*{animation:none!important}
+.pq,.ptf,.ppbox,.pqr{break-inside:avoid}.pd h2,.pd h3{break-after:avoid}.pkey{break-before:page}}

@@ -27,14 +27,32 @@
 
   function parse(src) {
     src = src.replace(/\r/g, "").replace(/(^|[^\\])%.*$/gm, "$1");
+    // \phuongphap{...}: phương pháp giải của dạng ghi gần nhất phía trên
+    const pp = {};
+    for (let p; (p = /\\phuongphap(?![a-zA-Z])\s*(?=\{)/.exec(src));) {
+      const d = /[\s\S]*\\dang\s*\{([^{}]*)\}/.exec(src.slice(0, p.index)), [text, end] = group(src, p.index + p[0].length);
+      if (d && d[1].trim()) pp[d[1].trim()] = text.trim();
+      src = src.slice(0, p.index) + src.slice(end);
+    }
     const re = /\\begin\{(?:ex|bt)\}(?:\[[^\]]*\])?|\\cau(?:tn|ds|tln)(?![a-zA-Z])/g;
     const marks = []; let m;
     while ((m = re.exec(src))) marks.push([m.index, re.lastIndex]);
     const qs = [], keys = [], warn = [];
+    // \dang{Tên dạng}: ghi trong câu hoặc trên đầu một nhóm câu, các câu sau giữ dạng đó cho đến khi có \dang mới
+    const dangIn = t => { let m, last = null; const r = /\\dang\s*\{([^{}]*)\}/g; while ((m = r.exec(t))) last = m[1].trim(); return last; };
+    let dang = marks.length ? dangIn(src.slice(0, marks[0][0])) || "" : "";
     marks.forEach((mk, i) => {
       const n = i + 1;
       let s = src.slice(mk[1], i + 1 < marks.length ? marks[i + 1][0] : src.length);
-      s = s.split(/\\end\{(?:ex|bt)\}|\\end\{document\}/)[0];
+      const parts = s.split(/\\end\{(?:ex|bt)\}|\\end\{document\}/);
+      s = parts[0];
+      let after = parts.length > 1 ? dangIn(parts.slice(1).join(" ")) : null;
+      // \cautn không có \end: dòng \dang đứng cuối đoạn là của nhóm câu phía sau
+      const tail = parts.length > 1 ? null : /\\dang\s*\{([^{}]*)\}\s*$/.exec(s);
+      if (tail) { after = tail[1].trim(); s = s.slice(0, tail.index); }
+      const own = dangIn(s); if (own !== null) dang = own;
+      s = s.replace(/\\dang\s*\{[^{}]*\}/g, "");
+      const mine = dang; if (after !== null) dang = after;
       try {
         let a, sol = "", q, k;
         [s, a] = cut(s, /\\loigiai(?![a-zA-Z])/, 1); if (a) sol = (a[0] || "").trim();
@@ -48,10 +66,11 @@
         s = s.trim();
         if (s[0] === "{") { const r = group(s, 0); s = r[0] + " " + s.slice(r[1]); } // dạng \cautn{...}
         if (/\\includegraphics|\\begin\{tabvar\}/.test(s + q.opts + sol)) warn.push("Câu " + n + ": web không vẽ được \\includegraphics và tabvar. Dùng \\anh{đường dẫn ảnh} hoặc tkz-tab.");
-        q.text = s.trim(); k.sol = sol; qs.push(q); keys.push(k);
+        q.text = s.trim(); if (mine) q.dang = mine; k.sol = sol; qs.push(q); keys.push(k);
       } catch (e) { warn.push("Câu " + n + " bị bỏ qua: " + e.message); }
     });
     if (!marks.length) warn.push("Không tìm thấy câu nào. Mỗi câu bắt đầu bằng \\begin{ex} (hoặc \\cautn, \\cauds, \\cautln).");
+    qs.forEach(q => { if (pp[q.dang]) { q.pp = pp[q.dang]; delete pp[q.dang]; } });
     // Xếp theo 3 phần của đề thi
     const idx = qs.map((_, i) => i), w = { tn: 0, ds: 1, tln: 2 };
     idx.sort((x, y) => w[qs[x].type] - w[qs[y].type] || x - y);

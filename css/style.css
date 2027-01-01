@@ -99,7 +99,7 @@ body:has(.road){background:#f7efe9 radial-gradient(#e3d5ca 1.5px,transparent 1.5
 @media(max-width:520px){.hero2{flex-direction:column;text-align:center}.rings{gap:6px}.ringbox svg{width:70px;height:70px}}
 /* Thẻ công thức */
 .deck{margin:0;text-decoration:none;color:inherit}.deck small{color:var(--mut);font-weight:700}.deck h3{margin:4px 0}.deck .meter{margin:8px 0}
-.flash{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;min-height:230px;padding:24px;border:2px solid var(--board2);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;font-size:1.3rem;cursor:pointer;overflow-x:auto;box-shadow:0 6px 0 #cfe0d9}.flash.flipped{background:#fffaea;border-color:#f6b91a;animation:flip .3s ease}.flash .back{border-top:1px dashed var(--line);padding-top:14px;font-weight:700}.flash [hidden]{display:none}.flash small{color:var(--mut);font-size:.85rem}
+.flash{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;width:100%;min-height:230px;padding:24px;border:2px solid var(--board2);border-radius:18px;background:var(--card);color:var(--ink);font:inherit;font-size:1.3rem;cursor:pointer;overflow-x:auto;box-shadow:0 6px 0 #cfe0d9}.flash.flipped{background:#fffaea;border-color:#f6b91a;animation:flip .3s ease}.flash .ans{border-top:1px dashed var(--line);padding-top:14px;font-weight:700}.flash [hidden]{display:none}.flash small{color:var(--mut);font-size:.85rem}
 @keyframes flip{from{transform:rotateX(70deg)}to{transform:none}}@media(prefers-reduced-motion:reduce){.flash.flipped{animation:none}}
 .rate{justify-content:center;gap:12px;margin-top:18px}.rate[hidden]{display:none}
 /* Lộ trình riêng */

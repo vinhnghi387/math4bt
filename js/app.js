@@ -23,6 +23,7 @@
   // Loại: "de" (đề thi) hoặc "bt" (bài tập). Đề cũ chưa chọn loại: có gắn bài học là bài tập.
   const kindOf = e => e.kind || (e.lessonId ? "bt" : "de");
   const KIND = { de: "Đề thi", bt: "Bài tập" };
+  const btView = { g: "", open: new Set() }, bhView = { g: "", open: null }; let preset = null, bhPreset = null; // khối đang xem, chương đang mở, chương chọn sẵn khi thêm bài
   const examGrade = (e, lessons) => e.grade || (lessons.find(l => l.id === e.lessonId) || {}).grade || "";
   const inGrade = async list => { const L = await S.list("lessons", [["published", true]]); return list.filter(e => { const g = examGrade(e, L); return !g || String(g) === khoi(); }); };
   function chooseGrade() {
@@ -32,10 +33,10 @@
 
   const ICON = { cal: "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5", flag: "M5 21V4M5 4h12l-2 4 2 4H5", help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01", grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-1a6 6 0 0 1 14 0v1M17 4a4 4 0 0 1 0 7M22 21v-1a6 6 0 0 0-4-5.6", chart: "M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3", bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v2h6v-2a6 6 0 0 0-3-11", home: "M3 11 12 4l9 7M5 10v10h14V10", path: "M6 19a2 2 0 1 0 0-.1M18 5a2 2 0 1 0 0-.1M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7", book: "M4 5a3 3 0 0 1 3-2h13v15H7a3 3 0 0 0-3 3zM4 21V5", cards: "M8 7h12v13H8zM4 16V4h11", task: "M9 4h6v3H9zM6 5H4v16h16V5h-2M8 12h8M8 16h5", exam: "M6 3h9l4 4v14H6zM9 13l2 2 4-4", dice: "M4 4h16v16H4zM8.5 8.5h.01M12 12h.01M15.5 15.5h.01", redo: "M4 12a8 8 0 1 0 3-6M4 4v5h5", cup: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5M12 14v4M8 20h8", calc: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" };
   const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
-  const SIDE = [["#/", "Tổng quan", "home"], "Học tập", ["#/nhatki", "Nhật kí lớp", "cal"], ["#/chang", "Chặng luyện", "path"], ["#/mau", "Bài mẫu", "book"], ["#/the", "Thẻ công thức", "cards"], "Bài của em", ["#/bt", "Bài tập", "task"], ["#/thi", "Đề thi", "exam"], ["#/luyenthi", "Luyện thi", "dice"], "Tiến bộ", ["#/nhiemvu", "Nhiệm vụ", "flag"], ["#/phudao", "Phụ đạo", "help"], ["#/onlai", "Ôn lại", "redo"], ["#/xephang", "Xếp hạng", "cup"], ["#/maytinh", "Máy tính", "calc"]];
-  const GVSIDE = [["#/gv/tongquan", "Tổng quan", "grid"], "Quản lí lớp", ["#/gv/nhatki", "Nhật kí lớp", "cal"], ["#/gv/phudao", "Phụ đạo", "help"], ["#/gv/hocsinh", "Học sinh", "users"], ["#/gv/thongke", "Thống kê", "chart"], ["#/xephang", "Xếp hạng", "cup"], "Nội dung", ["#/gv/baihoc", "Bài học", "book"], ["#/gv/chang", "Chặng", "path"], ["#/gv/the", "Thẻ công thức", "cards"], ["#/gv/mau", "Bài mẫu", "bulb"], "Giao bài", ["#/gv/bt", "Bài tập", "task"], ["#/gv/de", "Đề thi", "exam"], "Khác", ["#/gv/trangchu", "Trang chủ", "home"], ["#/maytinh", "Máy tính", "calc"]];
+  const SIDE = [["#/", "Tổng quan", "home"], "Học tập", ["#/lotrinh", "Lộ trình của em", "flag"], ["#/chang", "Chặng luyện", "path"], ["#/dang", "Dạng toán", "chart"], ["#/nuoicu", "Nuôi cú", "cup"], ["#/vuotsong", "Cú vượt sông", "dice"], ["#/dautruong", "Đấu trường toán", "flag"], ["#/mau", "Bài mẫu", "book"], ["#/the", "Thẻ công thức", "cards"], "Bài của em", ["#/bt", "Bài tập", "task"], ["#/thi", "Đề thi", "exam"], ["#/luyenthi", "Luyện thi", "dice"], "Tiến bộ", ["#/nhiemvu", "Nhiệm vụ", "flag"], ["#/onlai", "Sổ tay lỗi sai", "redo"], ["#/xephang", "Xếp hạng", "cup"], ["#/maytinh", "Máy tính", "calc"]];
+  const GVSIDE = [["#/gv/tongquan", "Tổng quan", "grid"], "Quản lí lớp", ["#/gv/bando", "Bản đồ năng lực", "flag"], ["#/gv/dang", "Dạng toán và QR", "chart"], ["#/gv/hocsinh", "Học sinh", "users"], ["#/gv/thongke", "Thống kê", "chart"], ["#/xephang", "Xếp hạng", "cup"], "Nội dung", ["#/gv/baihoc", "Bài học", "book"], ["#/gv/chang", "Chặng", "path"], ["#/gv/the", "Thẻ công thức", "cards"], ["#/gv/mau", "Bài mẫu", "bulb"], "Giao bài", ["#/gv/bt", "Bài tập", "task"], ["#/gv/de", "Đề thi", "exam"], "Khác", ["#/gv/trangchu", "Trang chủ", "home"], ["#/maytinh", "Máy tính", "calc"]];
   function shell() {
-    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"], ["#/mau", "Bài mẫu"]] : user.teacher ? [["#/gv/tongquan", "Tổng quan"], ["#/gv/hocsinh", "Học sinh"], ["#/gv/thongke", "Thống kê"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề thi"], ["#/gv/bt", "Bài tập"], ["#/gv/chang", "Chặng"], ["#/gv/the", "Thẻ"], ["#/gv/mau", "Bài mẫu"], ["#/xephang", "Xếp hạng"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"], ["#/mau", "Bài mẫu"], ["#/luyenthi", "Luyện thi"], ["#/thi", "Đề thi"], ["#/bt", "Bài tập"], ["#/onlai", "Ôn lại"], ["#/xephang", "Xếp hạng"]] : [];
+    const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"], ["#/mau", "Bài mẫu"]] : user.teacher ? [["#/gv/tongquan", "Tổng quan"], ["#/gv/hocsinh", "Học sinh"], ["#/gv/thongke", "Thống kê"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề thi"], ["#/gv/bt", "Bài tập"], ["#/gv/chang", "Chặng"], ["#/gv/the", "Thẻ"], ["#/gv/mau", "Bài mẫu"], ["#/xephang", "Xếp hạng"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"], ["#/mau", "Bài mẫu"], ["#/luyenthi", "Luyện thi"], ["#/thi", "Đề thi"], ["#/bt", "Bài tập"], ["#/onlai", "Sổ tay lỗi sai"], ["#/xephang", "Xếp hạng"]] : [];
     L.push(["#/maytinh", "Máy tính"]);
     const cur = location.hash || "#/";
     const on1 = u => cur === u || (u !== "#/" && cur.startsWith(u)) ? "on" : "";
@@ -61,14 +62,22 @@
   const loginBtns = () => S.demo ? `<button data-login="hs">Vào thử vai học sinh</button><button data-login="gv">Vào thử vai giáo viên</button>` : `<button data-login="1">Đăng nhập bằng Google</button>`;
   const bindLogin = () => on("[data-login]", "click", async b => { await S.login(b.dataset.login); });
 
+  const chapterOf = l => window.CHUONG.find(String(l.grade), "", l.chapter);
+  // Khối 10 → 11 → 12, trong khối theo thứ tự chương của sách, trong chương theo số thứ tự của bài
+  const byBook = (a, b) => {
+    const at = l => { const i = window.CHUONG.of(String(l.grade)).findIndex(c => c.id === chapterOf(l)); return i < 0 ? 99 : i; };
+    return (+a.grade || 0) - (+b.grade || 0) || at(a) - at(b) || String(a.chapter).localeCompare(String(b.chapter), "vi") || (a.order || 0) - (b.order || 0) || String(a.title).localeCompare(String(b.title), "vi", { numeric: true });
+  };
+  function lessonCard(l, href) {
+    const gv = href.startsWith("#/gv/"), v = ytId(l.video), has = [v && "▶ Video", (l.theory || l.theoryFig) && "📖 Lí thuyết", l.pdf && "📄 PDF"].filter(Boolean);
+    const miss = [!v && "video", !(l.theory || l.theoryFig) && "lí thuyết"].filter(Boolean);
+    return `<a class="card lesson" href="${href}${l.id}" data-t="${h(String(l.title).toLowerCase())}"><span class="thumb">${v ? `<img src="https://i.ytimg.com/vi/${v}/mqdefault.jpg" alt="" loading="lazy" onerror="this.outerHTML='<i>∑</i>'">` : "<i>∑</i>"}</span><span class="info"><b>${h(l.title)}</b><span>${has.map(x => `<span class="tag">${x}</span>`).join(" ")}</span>${gv ? `<small class="mut">${l.published ? "Đang hiện cho học sinh" : "Bản nháp"}${miss.length ? " · còn thiếu " + miss.join(", ") : ""}</small>` : ""}</span></a>`;
+  }
   function lessonList(ls, href) {
     if (!ls.length) return `<p class="mut">Chưa có bài nào.</p>`;
-    const g = {}, gv = href.startsWith("#/gv/"); ls.sort(byOrder).forEach(l => { const k = `Toán ${l.grade}: ${l.chapter}`; (g[k] = g[k] || []).push(l); });
-    return Object.entries(g).map(([k, a]) => `<h2>${h(k)}</h2><div class="lessons">` + a.map(l => {
-      const v = ytId(l.video), has = [v && "▶ Video", (l.theory || l.theoryFig) && "📖 Lí thuyết", l.pdf && "📄 PDF"].filter(Boolean);
-      const miss = [!v && "video", !(l.theory || l.theoryFig) && "lí thuyết"].filter(Boolean);
-      return `<a class="card lesson" href="${href}${l.id}"><span class="thumb">${v ? `<img src="https://i.ytimg.com/vi/${v}/mqdefault.jpg" alt="" loading="lazy" onerror="this.outerHTML='<i>∑</i>'">` : "<i>∑</i>"}</span><span class="info"><b>${h(l.title)}</b><span>${has.map(x => `<span class="tag">${x}</span>`).join(" ")}</span>${gv ? `<small class="mut">${l.published ? "Đang hiện cho học sinh" : "Bản nháp"}${miss.length ? " · còn thiếu " + miss.join(", ") : ""}</small>` : ""}</span></a>`;
-    }).join("") + `</div>`).join("");
+    const g = {};
+    ls.sort(byBook).forEach(l => { const c = window.CHUONG.of(String(l.grade)).find(x => x.id === chapterOf(l)), k = `Toán ${l.grade}: ${c ? c.label : l.chapter}`; (g[k] = g[k] || []).push(l); });
+    return Object.entries(g).map(([k, a]) => `<h2>${h(k)}</h2><div class="lessons">${a.map(l => lessonCard(l, href)).join("")}</div>`).join("");
   }
   async function home() {
     if (!user) {
@@ -126,7 +135,7 @@
     if (q.type === "tn") o = q.opts.map((t, j) => `<label class="opt ${k ? (j === k.a ? "right" : a === j ? "wrong" : "") : ""}"><input type="radio" name="q${i}" data-q="${i}" value="${j}" ${a === j ? "checked" : ""} ${d}><b>${L[j]}</b><span>${R(t)}</span></label>`).join("");
     else if (q.type === "ds") o = q.opts.map((t, j) => `<div class="tf"><div>${"abcd"[j]}) ${R(t)}${k ? ` <span class="tag ${a && a[j] === k.a[j] ? "ok" : "no"}">${k.a[j] ? "Đúng" : "Sai"}</span>` : ""}</div>${[true, false].map(v => `<label><input type="radio" name="q${i}_${j}" data-q="${i}" data-j="${j}" value="${v}" ${a && a[j] === v ? "checked" : ""} ${d}>${v ? "Đúng" : "Sai"}</label>`).join("")}</div>`).join("");
     else o = `<label class="f" style="margin-top:10px">Đáp số<input data-q="${i}" inputmode="text" autocomplete="off" maxlength="12" style="max-width:180px;display:block" value="${h(a || "")}" ${d}></label>${k ? `<p>Đáp án: <b>${h(num(k.a))}</b></p>` : ""}`;
-    return `<div class="card q" id="q${i}"><div class="row sp"><h3>Câu ${i + 1}</h3>${res ? `<span class="tag ${res.ok ? "ok" : "no"}">${res.ok ? "Đúng" : "Chưa đúng hết"}</span>` : ""}</div><div>${R(q.text)}</div>${o}${k && k.sol ? `<div class="sol"><b>Lời giải.</b> ${R(k.sol)}</div>` : ""}</div>`;
+    return `<div class="card q" id="q${i}"><div class="row sp"><h3>Câu ${i + 1}</h3>${k && q.dang ? `<span class="tag dang">${h(q.dang)}</span>` : ""}${res ? `<span class="tag ${res.ok ? "ok" : "no"}">${res.ok ? "Đúng" : "Chưa đúng hết"}</span>` : ""}</div><div>${R(q.text)}</div>${o}${k && k.sol ? `<div class="sol"><b>Lời giải.</b> ${R(k.sol)}</div>` : ""}</div>`;
   }
   const PART = { tn: "Phần I. Trắc nghiệm nhiều phương án lựa chọn", ds: "Phần II. Trắc nghiệm đúng sai", tln: "Phần III. Trả lời ngắn" };
   const paper = (qs, ans, keys, g) => qs.map((q, i) => (i === 0 || qs[i - 1].type !== q.type ? `<h2>${PART[q.type]}</h2>` : "") + qHtml(q, i, ans[i], keys && keys[i], g && g.per[i])).join("");
@@ -274,7 +283,7 @@ ${Object.keys(NAME).map(t => { const g = qs.map((q, i) => [q, i]).filter(x => x[
     const note = await X.noteOf(sub.id), said = note && note.text ? `<div class="card said"><b>💬 Lời nhận xét của ${h(C.goiLa)}</b><p>${h(note.text)}</p></div>` : "";
     if (!e.revealed) return main.innerHTML = `<h1>${h(e.title)}</h1>${said}<div class="card"><h3>Đã nộp lúc ${dt(sub.submittedAt)}</h3><p>Điểm và lời giải sẽ hiện ở đây khi ${h(C.goiLa)} công bố.</p></div>`;
     const [c, k] = await Promise.all([S.get("content", e.id), S.get("keys", e.id)]), g = T.grade(c.questions, k.keys, sub.answers);
-    main.innerHTML = `<h1>${h(e.title)}</h1>${said}<div class="card result"><div class="dial" style="--p:${g.score * 10}"><b>${num(g.score)}</b><small>trên 10</small></div><div><h3>${g.score >= 8 ? "Xuất sắc! Em nắm bài rất chắc." : g.score >= 6.5 ? "Khá tốt! Xem lại vài câu là ổn." : g.score >= 5 ? "Đạt rồi. Đọc kĩ lời giải để lên điểm nhé." : "Đừng nản. Đọc lời giải rồi luyện lại nhé."}</h3><p class="mut">Đúng trọn vẹn ${g.right}/${c.questions.length} câu</p><div class="row"><button id="again" class="pri">Luyện lại (không tính điểm)</button><a class="btn" href="#/onlai">Sổ câu sai</a></div></div></div>${paper(c.questions, sub.answers || {}, k.keys, g)}`;
+    main.innerHTML = `<h1>${h(e.title)}</h1>${said}<div class="card result"><div class="dial" style="--p:${g.score * 10}"><b>${num(g.score)}</b><small>trên 10</small></div><div><h3>${g.score >= 8 ? "Xuất sắc! Em nắm bài rất chắc." : g.score >= 6.5 ? "Khá tốt! Xem lại vài câu là ổn." : g.score >= 5 ? "Đạt rồi. Đọc kĩ lời giải để lên điểm nhé." : "Đừng nản. Đọc lời giải rồi luyện lại nhé."}</h3><p class="mut">Đúng trọn vẹn ${g.right}/${c.questions.length} câu</p><div class="row"><button id="again" class="pri">Luyện lại (không tính điểm)</button><a class="btn" href="#/onlai">Sổ câu sai</a></div></div></div>${X.dangBox(c.questions, g.per)}${paper(c.questions, sub.answers || {}, k.keys, g)}`;
     on("#again", "click", () => { if (e.instant) { pane(e, c.questions, k.keys, {}, new Set()); return scrollTo(0, 0); } const a = {}; main.innerHTML = `<h1>Luyện lại: ${h(e.title)}</h1>${paper(c.questions, a)}<button class="pri" id="ck">Chấm bài</button>`; scrollTo(0, 0); bindAns(a, () => {}); on("#ck", "click", () => { const r = T.grade(c.questions, k.keys, a); main.innerHTML = `<h1>Luyện lại: ${h(e.title)}</h1><div class="card"><span class="score">${num(r.score)}</span> / 10</div>${paper(c.questions, a, k.keys, r)}`; scrollTo(0, 0); }); });
   }
   async function review(box, only) {
@@ -396,13 +405,40 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
   }
   async function gvLessons(id) {
     if (id) {
-      const l = id === "moi" ? { grade: "12", order: 1, published: true } : await S.get("lessons", id);
-      main.innerHTML = `<p><a href="#/gv/baihoc">Tất cả bài học</a></p><div class="row sp"><h1>${id === "moi" ? "Thêm bài học" : "Sửa bài học"}</h1>${id === "moi" ? "" : `<a class="btn" href="#/bai/${h(id)}">👀 Xem như học sinh</a>`}</div><form class="card"><div class="g2"><label class="f">Khối<select name="grade">${["12", "11", "10", "9", "8", "7", "6"].map(x => `<option ${x === String(l.grade) ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Thứ tự<input name="order" type="number" value="${h(l.order)}"></label></div><label class="f">Chương<input name="chapter" required value="${h(l.chapter)}"></label><label class="f">Tên bài<input name="title" required value="${h(l.title)}"></label><label class="f">Link YouTube<input name="video" type="url" value="${h(l.video)}" placeholder="https://youtu.be/…"></label><label class="f">Link PDF (Google Drive, để chế độ ai có link đều xem được)<input name="pdf" type="url" value="${h(l.pdf)}"></label><label class="f">Lí thuyết (gõ công thức trong $…$)<textarea name="theory">${h(l.theory)}</textarea></label><div class="card" id="pv"></div>${ck("published", "Hiện cho học sinh", l.published)}${ck("public", "Bài mở: ai cũng xem được, không cần đăng nhập", l.public)}<div class="row"><button class="pri">Lưu</button>${id !== "moi" ? `<button type="button" class="bad" id="del">Xóa bài</button>` : ""}</div></form>${id !== "moi" ? qr("#/bai/" + id, "Mã QR của bài", "Lưu ảnh này rồi chèn vào phiếu học tập.") : ""}`;
-      const f = main.querySelector("form"), pv = () => $("#pv").innerHTML = R(f.theory.value) || `<span class="mut">Xem trước lí thuyết</span>`; pv(); f.theory.oninput = pv;
-      on("form", "submit", async (_, e) => { e.preventDefault(); const errs = [], fig = /tikzpicture/.test(f.theory.value) ? await window.TikZ.text(f.theory.value, errs, "Lí thuyết") : ""; if (errs.length) return toast(errs[0]); await S.set("lessons", id === "moi" ? null : id, { theoryFig: fig, grade: f.grade.value, order: +f.order.value || 0, chapter: f.chapter.value.trim(), title: f.title.value.trim(), video: f.video.value.trim(), pdf: f.pdf.value.trim(), theory: f.theory.value, published: f.published.checked, public: f.public.checked }); toast("Đã lưu."); go("#/gv/baihoc"); });
+      const l = id === "moi" ? { grade: "12", order: 1, published: true, ...bhPreset } : await S.get("lessons", id);
+      bhPreset = null;
+      main.innerHTML = `<p><a href="#/gv/baihoc">Tất cả bài học</a></p><div class="row sp"><h1>${id === "moi" ? "Thêm bài học" : "Sửa bài học"}</h1>${id === "moi" ? "" : `<a class="btn" href="#/bai/${h(id)}">👀 Xem như học sinh</a>`}</div><form class="card"><div class="g2"><label class="f">Khối<select name="grade">${["12", "11", "10", "9", "8", "7", "6"].map(x => `<option ${x === String(l.grade) ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Thứ tự<input name="order" type="number" value="${h(l.order)}"></label></div><label class="f">Chương<span id="chf"></span></label><label class="f">Tên bài<input name="title" required value="${h(l.title)}"></label><label class="f">Link YouTube<input name="video" type="url" value="${h(l.video)}" placeholder="https://youtu.be/…"></label><label class="f">Link PDF (Google Drive, để chế độ ai có link đều xem được)<input name="pdf" type="url" value="${h(l.pdf)}"></label><label class="f">Lí thuyết (gõ công thức trong $…$)<textarea name="theory">${h(l.theory)}</textarea></label><div class="card" id="pv"></div>${ck("published", "Hiện cho học sinh", l.published)}${ck("public", "Bài mở: ai cũng xem được, không cần đăng nhập", l.public)}<div class="row"><button class="pri">Lưu</button>${id !== "moi" ? `<button type="button" class="bad" id="del">Xóa bài</button>` : ""}</div></form>${id !== "moi" ? qr("#/bai/" + id, "Mã QR của bài", "Lưu ảnh này rồi chèn vào phiếu học tập.") : ""}`;
+      const f = main.querySelector("form");
+      // Khối 10-12 chọn chương theo sách; khối khác gõ tay
+      const chField = name => {
+        const g = f.grade.value, chs = window.CHUONG.of(g), cur = window.CHUONG.find(g, "", name);
+        $("#chf").innerHTML = chs.length ? `<select name="chapter" required><option value="">Chọn chương…</option>${chs.map(c => `<option value="${h(c.title)}" ${c.id === cur ? "selected" : ""}>${h(c.label)}</option>`).join("")}${name && !cur ? `<option value="${h(name)}" selected>Tên cũ: ${h(name)}</option>` : ""}</select>` : `<input name="chapter" required value="${h(name)}">`;
+      };
+      chField(l.chapter); f.grade.addEventListener("change", () => chField(""));
+      const pv = () => $("#pv").innerHTML = R(f.theory.value) || `<span class="mut">Xem trước lí thuyết</span>`; pv(); f.theory.oninput = pv;
+      on("form", "submit", async (_, e) => { e.preventDefault(); const errs = [], fig = /tikzpicture/.test(f.theory.value) ? await window.TikZ.text(f.theory.value, errs, "Lí thuyết") : ""; if (errs.length) return toast(errs[0]); await S.set("lessons", id === "moi" ? null : id, { theoryFig: fig, grade: f.grade.value, order: +f.order.value || 0, chapter: f.chapter.value.trim(), title: f.title.value.trim(), video: f.video.value.trim(), pdf: f.pdf.value.trim(), theory: f.theory.value, published: f.published.checked, public: f.public.checked }); toast("Đã lưu."); bhView.g = f.grade.value; if (bhView.open) bhView.open.add(window.CHUONG.find(f.grade.value, "", f.chapter.value) || "none"); go("#/gv/baihoc"); });
       return delBtn("#del", async () => { await S.del("lessons", id); go("#/gv/baihoc"); });
     }
-    const a = await S.list("lessons"); main.innerHTML = `<div class="row sp"><h1>Bài học</h1><a class="btn pri" href="#/gv/baihoc/moi">Thêm bài</a></div>${lessonList(a, "#/gv/baihoc/")}`;
+    const a = (await S.list("lessons")).sort(byBook), C2 = window.CHUONG;
+    const grades = ["10", "11", "12", ...new Set(a.map(l => String(l.grade)).filter(g => !["10", "11", "12"].includes(g)))];
+    if (!grades.includes(bhView.g)) bhView.g = ["12", "11", "10"].find(g => a.some(l => String(l.grade) === g)) || "12";
+    const g = bhView.g, mine = a.filter(l => String(l.grade) === g), chs = C2.of(g);
+    const loose = chs.length ? mine.filter(l => !chapterOf(l)) : mine;
+    // Lần đầu vào khối: mở sẵn các chương đang có bài
+    if (!bhView.open) bhView.open = new Set(mine.map(l => chapterOf(l) || "none"));
+    const box = (key, label, list, add, cls) => `<details class="ch ${cls}${list.length ? "" : " empty0"}" data-ch="${key}" ${bhView.open.has(key) ? "open" : ""}><summary><b>${h(label)}</b><span class="tag ${cls ? "warn" : list.length ? "ok" : ""}">${list.length} bài</span></summary>${list.length ? `<div class="lessons">${list.map(l => lessonCard(l, "#/gv/baihoc/")).join("")}</div>` : ""}${add}</details>`;
+    main.innerHTML = `<div class="row sp"><h1>Bài học</h1><a class="btn pri" href="#/gv/baihoc/moi">+ Thêm bài học</a></div>
+<div class="chtabs">${grades.map(v => `<button type="button" data-g="${v}" class="${v === g ? "on" : ""}">Toán ${v}<small>${a.filter(l => String(l.grade) === v).length} bài</small></button>`).join("")}</div>
+<input id="tim" type="search" placeholder="Tìm theo tên trong khối đang xem…" aria-label="Tìm theo tên">
+${loose.length ? box("none", chs.length ? "Chưa khớp chương nào (mở bài để chọn chương)" : "Bài học", loose, "", "loose") : ""}
+${chs.map(c => box(c.id, c.label, mine.filter(l => chapterOf(l) === c.id), `<p><a class="btn" href="#/gv/baihoc/moi" data-add="${h(c.title)}">+ Thêm bài vào chương này</a></p>`, "")).join("")}`;
+    on("#tim", "input", el => {
+      const q = el.value.trim().toLowerCase(); main.querySelectorAll("a.lesson").forEach(c => c.style.display = c.dataset.t.includes(q) ? "" : "none");
+      main.querySelectorAll("details.ch").forEach(d => { const n = [...d.querySelectorAll("a.lesson")].filter(c => !c.style.display).length; d.hidden = !!q && !n; d.open = q ? !!n : bhView.open.has(d.dataset.ch); });
+    });
+    on("[data-g]", "click", b => { bhView.g = b.dataset.g; bhView.open = null; return gvLessons(); });
+    on("details.ch summary", "click", s => { const d = s.parentNode; setTimeout(() => d.open ? bhView.open.add(d.dataset.ch) : bhView.open.delete(d.dataset.ch)); });
+    on("[data-add]", "click", b => { bhPreset = { grade: bhView.g, chapter: b.dataset.add }; });
   }
   // Trang thêm/sửa/xem/kết quả dùng chung địa chỉ, nên tự tô đúng mục Đề thi hoặc Bài tập trên menu
   const markNav = k => document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#/gv/" + k));
@@ -410,15 +446,23 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
     if (id) {
       const kp = id.startsWith("kp_"), nw = kp || id === "moi" || id === "moibt", [e, k, L] = await Promise.all([nw ? { kind: id === "moibt" ? "bt" : "de", minutes: 0, revealed: true, published: true } : S.get("exams", id), nw ? null : S.get("keys", id), S.list("lessons")]);
       markNav(kindOf(e));
-      main.innerHTML = `<p><a href="#/gv/${kindOf(e)}">Tất cả ${KIND[kindOf(e)].toLowerCase()}</a></p><h1>${nw ? "Thêm " : "Sửa "}${KIND[kindOf(e)].toLowerCase()}</h1><form class="card"><label class="f">Tên<input name="title" required value="${h(e.title)}"></label><div class="g2"><label class="f">Loại<select name="kind">${Object.entries(KIND).map(([v, t]) => `<option value="${v}" ${v === kindOf(e) ? "selected" : ""}>${t}</option>`).join("")}</select></label><label class="f">Thuộc bài học<select name="lessonId"><option value="">Không gắn bài học</option>${L.sort(byOrder).map(l => `<option value="${l.id}" ${l.id === e.lessonId ? "selected" : ""}>${h(l.grade + ". " + l.title)}</option>`).join("")}</select></label><label class="f">Khối (đề thuộc bài học sẽ theo khối của bài)<select name="grade">${["12", "11", "10"].map(x => `<option ${x === String(e.grade || "12") ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Số phút (0 = không giới hạn)<input name="minutes" type="number" min="0" value="${h(e.minutes)}"></label><label class="f">Mở lúc<input name="openAt" type="datetime-local" value="${loc(e.openAt)}"></label><label class="f">Đóng lúc<input name="closeAt" type="datetime-local" value="${loc(e.closeAt)}"></label></div>${ck("revealed", "Nộp xong được xem điểm và lời giải (bỏ chọn khi thi, công bố sau)", e.revealed)}${ck("published", "Hiện cho học sinh", e.published)}${ck("instant", "Chấm ngay từng câu (chỉ nên dùng cho bài tập luyện, không dùng cho đề kiểm tra)", e.instant)}<label class="f">Nội dung đề (TeX)<textarea class="tex" name="tex" required spellcheck="false">${h(k ? k.tex : "")}</textarea></label><div class="row"><button type="button" id="smp">Chèn đề mẫu</button><button type="button" id="chk">Xem trước</button><button class="pri">Lưu</button>${nw ? "" : `<button type="button" class="bad" id="del">Xóa đề</button>`}</div></form><div id="pv"></div>`;
-      const f = main.querySelector("form"), pv = async () => { const p = T.parse(f.tex.value); if (/tikzpicture/.test(f.tex.value)) $("#pv").innerHTML = "<p>Đang vẽ hình, lần đầu có thể mất vài chục giây…</p>"; p.figErr = await window.TikZ.apply(p); p.warn.push(...p.figErr); $("#pv").innerHTML = `<h2>Đọc được ${p.questions.length} câu</h2>${p.warn.map(w => `<p class="card" style="color:var(--bad)">${h(w)}</p>`).join("")}${paper(p.questions, p.keys.map(x => x.a), p.keys)}`; return p; };
+      main.innerHTML = `<p><a href="#/gv/${kindOf(e)}">Tất cả ${KIND[kindOf(e)].toLowerCase()}</a></p><h1>${nw ? "Thêm " : "Sửa "}${KIND[kindOf(e)].toLowerCase()}</h1><form class="card"><label class="f">Tên<input name="title" required value="${h(e.title)}"></label><div class="g2"><label class="f">Loại<select name="kind">${Object.entries(KIND).map(([v, t]) => `<option value="${v}" ${v === kindOf(e) ? "selected" : ""}>${t}</option>`).join("")}</select></label><label class="f">Thuộc bài học<select name="lessonId"><option value="">Không gắn bài học</option>${L.sort(byOrder).map(l => `<option value="${l.id}" ${l.id === e.lessonId ? "selected" : ""}>${h(l.grade + ". " + l.title)}</option>`).join("")}</select></label><label class="f">Khối (đề thuộc bài học sẽ theo khối của bài)<select name="grade">${["12", "11", "10"].map(x => `<option ${x === String(e.grade || "12") ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Chương<select name="chapter"></select></label><label class="f">Số phút (0 = không giới hạn)<input name="minutes" type="number" min="0" value="${h(e.minutes)}"></label><label class="f">Mở lúc<input name="openAt" type="datetime-local" value="${loc(e.openAt)}"></label><label class="f">Đóng lúc<input name="closeAt" type="datetime-local" value="${loc(e.closeAt)}"></label></div>${ck("revealed", "Nộp xong được xem điểm và lời giải (bỏ chọn khi thi, công bố sau)", e.revealed)}${ck("published", "Hiện cho học sinh", e.published)}${ck("instant", "Chấm ngay từng câu (chỉ nên dùng cho bài tập luyện, không dùng cho đề kiểm tra)", e.instant)}<p class="mut">Ghi dạng: thêm dòng <code>\\dang{Tên dạng}</code> phía trên một nhóm câu. Các câu bên dưới giữ dạng đó đến khi gặp dòng \\dang mới.</p><label class="f">Nội dung đề (TeX)<textarea class="tex" name="tex" required spellcheck="false">${h(k ? k.tex : "")}</textarea></label><div class="row"><button type="button" id="smp">Chèn đề mẫu</button><button type="button" id="chk">Xem trước</button><button class="pri">Lưu</button>${nw ? "" : `<button type="button" class="bad" id="del">Xóa đề</button>`}</div></form><div id="pv"></div>`;
+      const f = main.querySelector("form");
+      const lessonOf = () => L.find(l => l.id === f.lessonId.value);
+      const gradeNow = () => String((lessonOf() || {}).grade || f.grade.value);
+      const fill = chosen => { const g = gradeNow(), l = lessonOf(), cur = window.CHUONG.find(g, chosen, l && l.chapter); f.chapter.innerHTML = `<option value="">Chưa xếp chương</option>` + window.CHUONG.of(g).map(c => `<option value="${c.id}" ${c.id === cur ? "selected" : ""}>${h(c.label)}</option>`).join(""); };
+      if (nw && preset && preset.kind === kindOf(e)) { f.grade.value = preset.grade; fill(preset.chapter); } else fill(e.chapter);
+      preset = null;
+      f.grade.onchange = f.lessonId.onchange = () => fill(f.chapter.value);
+      const pv = async () => { const p = T.parse(f.tex.value); if (/tikzpicture/.test(f.tex.value)) $("#pv").innerHTML = "<p>Đang vẽ hình, lần đầu có thể mất vài chục giây…</p>"; p.figErr = await window.TikZ.apply(p); p.warn.push(...p.figErr); $("#pv").innerHTML = `<h2>Đọc được ${p.questions.length} câu</h2>${p.warn.map(w => `<p class="card" style="color:var(--bad)">${h(w)}</p>`).join("")}${paper(p.questions, p.keys.map(x => x.a), p.keys)}`; return p; };
       on("#smp", "click", () => { f.tex.value = (f.tex.value ? f.tex.value + "\n" : "") + window.SAMPLE_TEX; pv(); }); on("#chk", "click", pv);
       on("form", "submit", async (_, ev) => {
         ev.preventDefault(); const p = await pv(); if (p.figErr.length) { $("#pv").scrollIntoView(); return toast("Còn hình chưa vẽ được, sửa rồi lưu lại."); } if (!p.questions.length) return toast("Chưa đọc được câu nào.");
         if (p.warn.some(w => /bỏ qua/.test(w)) && !f._ok) { f._ok = 1; $("#pv").scrollIntoView(); return toast("Có câu bị bỏ qua. Sửa lại, hoặc bấm Lưu lần nữa để lưu các câu đọc được."); }
         const ms = v => v ? new Date(v).getTime() : 0, x = kp ? id.slice(3) : nw ? "e" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7) : id;
         await S.set("content", x, { questions: p.questions }); await S.set("keys", x, { keys: p.keys, tex: f.tex.value });
-        await S.set("exams", x, { title: f.title.value.trim(), kind: f.kind.value, lessonId: f.lessonId.value, grade: String((L.find(l => l.id === f.lessonId.value) || {}).grade || f.grade.value), minutes: +f.minutes.value || 0, openAt: ms(f.openAt.value), closeAt: ms(f.closeAt.value), revealed: f.revealed.checked, published: f.published.checked, instant: f.instant.checked, count: p.questions.length });
+        await S.set("exams", x, { title: f.title.value.trim(), kind: f.kind.value, lessonId: f.lessonId.value, grade: gradeNow(), chapter: f.chapter.value, minutes: +f.minutes.value || 0, openAt: ms(f.openAt.value), closeAt: ms(f.closeAt.value), revealed: f.revealed.checked, published: f.published.checked, instant: f.instant.checked, count: p.questions.length });
+        if (f.kind.value === "bt") { btView.g = gradeNow(); btView.open.add(f.chapter.value || "none"); }
         toast("Đã lưu."); go("#/gv/" + f.kind.value);
       });
       return delBtn("#del", async () => { await S.del("exams", id); await S.del("content", id); await S.del("keys", id); go("#/gv/" + kindOf(e)); });
@@ -437,14 +481,34 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
 <div class="prog"><div class="meter"><i style="width:${need.length ? done / need.length * 100 : 0}%"></i></div><b>${done}/${need.length}</b><span class="mut">đã nộp</span></div>
 <div class="row"><a class="btn pri" href="#/gv/kq/${e.id}">Kết quả</a><a class="btn" href="#/gv/xem/${e.id}">Xem</a><a class="btn" href="#/gv/de/${e.id}">Sửa</a><button data-mv="${e.id}">Chuyển sang ${KIND[other]}</button></div></div>`;
     };
-    main.innerHTML = `<div class="row sp"><h1>${KIND[k]}</h1><a class="btn pri" href="#/gv/de/${k === "bt" ? "moibt" : "moi"}">+ Thêm ${KIND[k].toLowerCase()}</a></div>${rescue}${a.length ? `<input id="tim" type="search" placeholder="Tìm theo tên…" aria-label="Tìm theo tên">${a.map(card).join("")}` : `<div class="card empty"><h3>Chưa có ${KIND[k].toLowerCase()} nào</h3><p class="mut">Bấm “Thêm ${KIND[k].toLowerCase()}”, dán nội dung TeX rồi lưu. Học sinh sẽ thấy ngay khi bài được bật “Hiện cho học sinh”.</p></div>`}`;
+    // Bài tập: chia theo khối rồi theo chương
+    const byChapter = () => {
+      const C = window.CHUONG, info = e => { const l = L.find(x => x.id === e.lessonId), g = String(examGrade(e, L) || ""); return { e, g, c: C.find(g, e.chapter, l && l.chapter) }; };
+      const I = a.map(info), grades = ["10", "11", "12"];
+      if (!grades.includes(btView.g)) btView.g = [...grades].reverse().find(g => I.some(x => x.g === g)) || "12";
+      const g = btView.g, chs = C.of(g), loose = I.filter(x => !x.c && (x.g === g || !grades.includes(x.g)));
+      const box = (key, label, list, add) => `<details class="ch${list.length ? "" : " empty0"}" data-ch="${key}" ${btView.open.has(key) ? "open" : ""}><summary><b>${h(label)}</b><span class="tag ${list.length ? "ok" : ""}">${list.length} bài</span></summary>${list.map(x => card(x.e)).join("")}${add}</details>`;
+      const pick = x => `<label class="f mv">Xếp vào chương<select data-set="${x.e.id}"><option value="">Chọn chương…</option>${C.of(grades.includes(x.g) ? x.g : g).map(c => `<option value="${c.id}">${h(c.label)}</option>`).join("")}</select></label>`;
+      return `<div class="chtabs">${grades.map(v => `<button type="button" data-g="${v}" class="${v === g ? "on" : ""}">Toán ${v}<small>${I.filter(x => x.g === v).length} bài</small></button>`).join("")}</div>
+<input id="tim" type="search" placeholder="Tìm theo tên trong khối đang xem…" aria-label="Tìm theo tên">
+${loose.length ? `<details class="ch loose" data-ch="none" ${btView.open.has("none") ? "open" : ""}><summary><b>Chưa xếp chương</b><span class="tag warn">${loose.length} bài</span></summary>${loose.map(x => card(x.e) + pick(x)).join("")}</details>` : ""}
+${chs.map(c => box(c.id, c.label, I.filter(x => x.g === g && x.c === c.id), `<p><a class="btn" href="#/gv/de/moibt" data-add="${c.id}">+ Thêm bài vào chương này</a></p>`)).join("")}`;
+    };
+    main.innerHTML = `<div class="row sp"><h1>${KIND[k]}</h1><a class="btn pri" href="#/gv/de/${k === "bt" ? "moibt" : "moi"}">+ Thêm ${KIND[k].toLowerCase()}</a></div>${rescue}${k === "bt" ? byChapter() : a.length ? `<input id="tim" type="search" placeholder="Tìm theo tên…" aria-label="Tìm theo tên">${a.map(card).join("")}` : `<div class="card empty"><h3>Chưa có ${KIND[k].toLowerCase()} nào</h3><p class="mut">Bấm “Thêm ${KIND[k].toLowerCase()}”, dán nội dung TeX rồi lưu. Học sinh sẽ thấy ngay khi bài được bật “Hiện cho học sinh”.</p></div>`}`;
     on("[data-hide]", "click", async b => { await S.set("site", "hidden", { list: off.concat(b.dataset.hide) }); toast("Đã ẩn. Bài làm của học sinh vẫn còn."); gvExams(null, k); });
     on("[data-wipe]", "click", async b => {
       if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = "Bấm lần nữa để xóa, không lấy lại được"; return; }
       b.disabled = true; for (const x of lost[b.dataset.wipe]) { try { await S.del("notes", x.id); } catch (e) {} await S.del("submissions", x.id); }
       toast("Đã xóa bài làm."); gvExams(null, k);
     });
-    on("#tim", "input", el => { const q = el.value.trim().toLowerCase(); document.querySelectorAll(".gvw").forEach(c => c.hidden = !c.dataset.t.includes(q)); });
+    on("#tim", "input", el => {
+      const q = el.value.trim().toLowerCase(); document.querySelectorAll(".gvw").forEach(c => c.hidden = !c.dataset.t.includes(q));
+      main.querySelectorAll("details.ch").forEach(d => { const n = d.querySelectorAll(".gvw:not([hidden])").length; d.hidden = !!q && !n; d.open = q ? !!n : btView.open.has(d.dataset.ch); });
+    });
+    on("[data-g]", "click", b => { btView.g = b.dataset.g; btView.open.clear(); return gvExams(null, k); });
+    on("details.ch summary", "click", s => { const d = s.parentNode; setTimeout(() => d.open ? btView.open.add(d.dataset.ch) : btView.open.delete(d.dataset.ch)); });
+    on("[data-add]", "click", b => { preset = { kind: "bt", grade: btView.g, chapter: b.dataset.add }; });
+    on("[data-set]", "change", async s => { if (!s.value) return; await S.set("exams", s.dataset.set, { chapter: s.value, grade: s.value.split("-")[0] }); btView.g = s.value.split("-")[0]; btView.open.add(s.value); toast("Đã xếp vào chương."); return gvExams(null, k); });
     on("[data-mv]", "click", async b => { await S.set("exams", b.dataset.mv, { kind: other }); toast("Đã chuyển sang " + KIND[other] + "."); gvExams(null, k); });
   }
   async function gvView(id) {
@@ -502,23 +566,26 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
       if (a === "bai") return await lesson(b);
       if (user && !user.teacher && !stu()) return await waiting();
       if (!user) return await home();
-      if (stu() && !khoi() && ["", "nhatki", "nhiemvu", "phudao", "chang", "bt", "thi", "onlai", "xephang", "luyenthi"].includes(a || "") && !b) return chooseGrade();
-      if (user && !user.teacher && stu() && a === "nhatki") return await X.journal();
+      if (stu() && !khoi() && ["", "lotrinh", "nhiemvu", "chang", "bt", "thi", "onlai", "dang", "vuotsong", "dautruong", "xephang", "luyenthi"].includes(a || "") && !b) return chooseGrade();
+      if (user && !user.teacher && stu() && a === "lotrinh") return await X.roadmap();
       if (a === "nhiemvu") return await X.missions();
-      if (a === "phudao") return await X.tutor();
+      if (a === "dang" && !user.teacher) return await X.dangPage(b);
+      if (a === "vuotsong") return await X.river();
+      if (a === "dautruong") return await X.arena();
+      if (a === "nuoicu" && stu()) return await X.petPage();
       if (a === "xephang") return await X.board();
       if (a === "lam") return await take(b);
       if (a === "the") return await X.cards(b);
       if (a === "mau") return await X.sample(b);
       if (a === "luyenthi") return await X.practice(b, c);
       if (a === "chang") return b ? await X.drill(b) : await X.path();
-      if (a === "gv" && user.teacher) return await ({ tongquan: X.gvHome, nhatki: () => X.gvJournal(c), phudao: X.gvTutor, hocsinh: gvStudents, hs: gvStudent, baihoc: gvLessons, de: gvExams, bt: () => gvExams(null, "bt"), xem: gvView, kq: gvResults, chang: X.gvDrills, the: X.gvCards, mau: X.gvSample, thongke: X.gvStats, trangchu: X.gvSite }[b] || X.gvHome)(c);
+      if (a === "gv" && user.teacher) return await ({ tongquan: X.gvHome, bando: X.gvMap, dang: X.gvDang, incuong: X.gvDeCuong, hocsinh: gvStudents, hs: gvStudent, baihoc: gvLessons, de: gvExams, bt: () => gvExams(null, "bt"), xem: gvView, kq: gvResults, chang: X.gvDrills, the: X.gvCards, mau: X.gvSample, thongke: X.gvStats, trangchu: X.gvSite }[b] || X.gvHome)(c);
       if (!user.teacher && (a === "thi" || a === "bt")) return await exams(a === "bt" ? "bt" : "de");
-      if (!user.teacher && a === "onlai") { main.innerHTML = `<h1>Ôn lại</h1><div id="rv"><p>Đang tải…</p></div>`; $("#rv").insertAdjacentHTML("beforebegin", `<div id="map"></div>`); await X.skillMap($("#map")); return await review($("#rv")); }
+      if (!user.teacher && a === "onlai") return await X.notebook();
       await home();
     } catch (e) { if (my === seq) main.innerHTML = `<h1>Chưa tải được</h1><p>${h(err(e))}</p><a class="btn" href="#/">Về trang chủ</a>`; }
   }
-  const X = window.Extra({ S, T, C, main, h, R, on, toast, go, dt, num, qHtml, paper, bindAns, lessonList, loginBtns, bindLogin, khoi, delBtn, ck, qr, user: () => user, prof: () => prof, stu });
+  const X = window.Extra({ S, T, C, main, h, R, on, toast, go, dt, num, qHtml, paper, bindAns, lessonList, loginBtns, bindLogin, khoi, delBtn, ck, qr, pane, user: () => user, prof: () => prof, stu });
   window.addEventListener("hashchange", route);
   S.onUser(async u => { user = u; prof = null; khoiLop = ""; try { if (u && !u.teacher) prof = await S.get("users", u.uid); if (prof) { const c = (await classes()).find(c => c.name === prof.lop); if (c) khoiLop = String(c.grade); } } catch (e) { toast(err(e)); } ready = true; route(); });
 })();
