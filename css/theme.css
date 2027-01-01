@@ -122,3 +122,10 @@ a.pet{display:flex;align-items:center;gap:14px}a.pet>div{flex:1}a.pet .owl{flex:
 .feats>:nth-child(2),.today>:nth-child(2),.badges>:nth-child(2){animation-delay:.07s}.feats>:nth-child(3),.today>:nth-child(3),.badges>:nth-child(3){animation-delay:.14s}
 .feats>:nth-child(4),.today>:nth-child(4),.badges>:nth-child(4){animation-delay:.21s}.feats>:nth-child(n+5),.today>:nth-child(n+5),.badges>:nth-child(n+5){animation-delay:.28s}
 @media (prefers-reduced-motion:reduce){.floats i,.feats>*,.today>*,.bigc,.badges>*{animation:none}}
+/* Tên bài theo sách trong từng chương */
+.slot{padding:8px 0;border-top:1px solid var(--line);gap:10px}
+.slot>.row{gap:10px;flex-wrap:nowrap}
+.sname{font-weight:600;color:var(--navy);min-width:0}
+.slot.none .sname{font-weight:400;color:var(--mut)}
+.slot .lessons{margin-top:8px}.slot .btn,.slot .tag{flex:none}
+.names{margin-top:10px}.names .slot{flex-wrap:nowrap}.names .sname{font-weight:400}

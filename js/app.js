@@ -23,7 +23,7 @@
   // Loại: "de" (đề thi) hoặc "bt" (bài tập). Đề cũ chưa chọn loại: có gắn bài học là bài tập.
   const kindOf = e => e.kind || (e.lessonId ? "bt" : "de");
   const KIND = { de: "Đề thi", bt: "Bài tập" };
-  const btView = { g: "", open: new Set() }, bhView = { g: "", open: null }; let preset = null, bhPreset = null; // khối đang xem, chương đang mở, chương chọn sẵn khi thêm bài
+  const btView = { g: "", open: new Set(), seen: new Set() }, bhView = { g: "", open: null }; let preset = null, bhPreset = null; // khối đang xem, chương đang mở, chương chọn sẵn khi thêm bài
   const examGrade = (e, lessons) => e.grade || (lessons.find(l => l.id === e.lessonId) || {}).grade || "";
   const inGrade = async list => { const L = await S.list("lessons", [["published", true]]); return list.filter(e => { const g = examGrade(e, L); return !g || String(g) === khoi(); }); };
   function chooseGrade() {
@@ -79,13 +79,27 @@
     ls.sort(byBook).forEach(l => { const c = window.CHUONG.of(String(l.grade)).find(x => x.id === chapterOf(l)), k = `Toán ${l.grade}: ${c ? c.label : l.chapter}`; (g[k] = g[k] || []).push(l); });
     return Object.entries(g).map(([k, a]) => `<h2>${h(k)}</h2><div class="lessons">${a.map(l => lessonCard(l, href)).join("")}</div>`).join("");
   }
+  // Một chương: đủ tên bài theo sách, dưới mỗi tên là bài đã soạn (nếu có)
+  function slots(c, list, href, empty) {
+    const rows = c.bai.map(b => { const has = list.filter(l => window.CHUONG.slot(l, c) === b.n), name = `Bài ${b.n}. ${b.title}`;
+      return `<div class="slot${has.length ? "" : " none"}" data-t="${h(name.toLowerCase())}"><div class="row sp"><span class="sname">${h(name)}</span>${has.length ? "" : empty(b, name)}</div>${has.length ? `<div class="lessons">${has.map(l => lessonCard(l, href)).join("")}</div>` : ""}</div>`; }).join("");
+    const other = list.filter(l => !window.CHUONG.slot(l, c));
+    return rows + (other.length ? `<div class="slot"><div class="row sp"><span class="sname">Bài khác trong chương</span></div><div class="lessons">${other.map(l => lessonCard(l, href)).join("")}</div></div>` : "");
+  }
+  function outline(ls, g) {
+    const chs = window.CHUONG.of(g); if (!chs.length) return lessonList(ls, "#/bai/");
+    const loose = ls.filter(l => !chapterOf(l));
+    return chs.map(c => { const mine = ls.filter(l => chapterOf(l) === c.id).sort(byBook); if (!mine.length && !c.bai.length) return "";
+      return `<details class="ch${mine.length ? "" : " empty0"}" ${mine.length ? "open" : ""}><summary><b>${h(c.label)}</b><span class="tag ${mine.length ? "ok" : ""}">${mine.length ? mine.length + " bài đã có" : "Sắp có"}</span></summary>${slots(c, mine, "#/bai/", () => `<span class="tag">Chưa có</span>`)}</details>`; }).join("")
+      + (loose.length ? `<h2>Bài khác</h2><div class="lessons">${loose.map(l => lessonCard(l, "#/bai/")).join("")}</div>` : "");
+  }
   async function home() {
     if (!user) {
       return X.landing();
     }
     if (user.teacher) return go("#/gv/tongquan");
     const L = (await S.list("lessons", [["published", true]])).filter(l => String(l.grade) === khoi());
-    await X.overview(lessonList(L, "#/bai/"));
+    await X.overview(outline(L, khoi()));
   }
   async function register() {
     const made = (await classes().catch(() => [])).map(c => c.name);
@@ -417,16 +431,23 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
     if (id) {
       const l = id === "moi" ? { grade: "12", order: 1, published: true, ...bhPreset } : await S.get("lessons", id);
       bhPreset = null;
-      main.innerHTML = `<p><a href="#/gv/baihoc">Tất cả bài học</a></p><div class="row sp"><h1>${id === "moi" ? "Thêm bài học" : "Sửa bài học"}</h1>${id === "moi" ? "" : `<a class="btn" href="#/bai/${h(id)}">👀 Xem như học sinh</a>`}</div><form class="card"><div class="g2"><label class="f">Khối<select name="grade">${["12", "11", "10", "9", "8", "7", "6"].map(x => `<option ${x === String(l.grade) ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Thứ tự<input name="order" type="number" value="${h(l.order)}"></label></div><label class="f">Chương<span id="chf"></span></label><label class="f">Tên bài<input name="title" required value="${h(l.title)}"></label><label class="f">Link YouTube<input name="video" type="url" value="${h(l.video)}" placeholder="https://youtu.be/…"></label><label class="f">Link PDF (Google Drive, để chế độ ai có link đều xem được)<input name="pdf" type="url" value="${h(l.pdf)}"></label><label class="f">Lí thuyết (gõ công thức trong $…$)<textarea name="theory">${h(l.theory)}</textarea></label><div class="card" id="pv"></div>${ck("published", "Hiện cho học sinh", l.published)}${ck("public", "Bài mở: ai cũng xem được, không cần đăng nhập", l.public)}<div class="row"><button class="pri">Lưu</button>${id !== "moi" ? `<button type="button" class="bad" id="del">Xóa bài</button>` : ""}</div></form>${id !== "moi" ? qr("#/bai/" + id, "Mã QR của bài", "Lưu ảnh này rồi chèn vào phiếu học tập.") : ""}`;
+      main.innerHTML = `<p><a href="#/gv/baihoc">Tất cả bài học</a></p><div class="row sp"><h1>${id === "moi" ? "Thêm bài học" : "Sửa bài học"}</h1>${id === "moi" ? "" : `<a class="btn" href="#/bai/${h(id)}">👀 Xem như học sinh</a>`}</div><form class="card"><div class="g2"><label class="f">Khối<select name="grade">${["12", "11", "10", "9", "8", "7", "6"].map(x => `<option ${x === String(l.grade) ? "selected" : ""}>${x}</option>`).join("")}</select></label><label class="f">Thứ tự<input name="order" type="number" value="${h(l.order)}"></label></div><label class="f">Chương<span id="chf"></span></label><label class="f">Bài trong sách<select name="bai"></select></label><label class="f">Tên bài<input name="title" required value="${h(l.title)}"></label><label class="f">Link YouTube<input name="video" type="url" value="${h(l.video)}" placeholder="https://youtu.be/…"></label><label class="f">Link PDF (Google Drive, để chế độ ai có link đều xem được)<input name="pdf" type="url" value="${h(l.pdf)}"></label><label class="f">Lí thuyết (gõ công thức trong $…$)<textarea name="theory">${h(l.theory)}</textarea></label><div class="card" id="pv"></div>${ck("published", "Hiện cho học sinh", l.published)}${ck("public", "Bài mở: ai cũng xem được, không cần đăng nhập", l.public)}<div class="row"><button class="pri">Lưu</button>${id !== "moi" ? `<button type="button" class="bad" id="del">Xóa bài</button>` : ""}</div></form>${id !== "moi" ? qr("#/bai/" + id, "Mã QR của bài", "Lưu ảnh này rồi chèn vào phiếu học tập.") : ""}`;
       const f = main.querySelector("form");
       // Khối 10-12 chọn chương theo sách; khối khác gõ tay
       const chField = name => {
         const g = f.grade.value, chs = window.CHUONG.of(g), cur = window.CHUONG.find(g, "", name);
         $("#chf").innerHTML = chs.length ? `<select name="chapter" required><option value="">Chọn chương…</option>${chs.map(c => `<option value="${h(c.title)}" ${c.id === cur ? "selected" : ""}>${h(c.label)}</option>`).join("")}${name && !cur ? `<option value="${h(name)}" selected>Tên cũ: ${h(name)}</option>` : ""}</select>` : `<input name="chapter" required value="${h(name)}">`;
       };
-      chField(l.chapter); f.grade.addEventListener("change", () => chField(""));
+      chField(l.chapter);
+      const chNow = () => window.CHUONG.of(f.grade.value).find(c => c.id === window.CHUONG.find(f.grade.value, "", f.chapter.value));
+      const baiField = cur => { const c = chNow(), bs = c ? c.bai : []; f.bai.innerHTML = `<option value="">${bs.length ? "Chọn bài…" : "Không theo mục lục"}</option>` + bs.map(b => `<option value="${b.n}" ${b.n === cur ? "selected" : ""}>Bài ${b.n}. ${h(b.title)}</option>`).join(""); };
+      baiField(window.CHUONG.slot(l, chNow()));
+      f.grade.addEventListener("change", () => { chField(""); baiField(0); });
+      $("#chf").addEventListener("change", () => baiField(0));
+      // chọn bài thì điền sẵn tên, nhưng không ghi đè tên thầy tự đặt
+      f.bai.onchange = () => { const all = window.CHUONG.of(f.grade.value).flatMap(c => c.bai), pick = all.find(b => b.n === +f.bai.value); if (pick && (!f.title.value.trim() || all.some(b => b.title === f.title.value.trim()))) { f.title.value = pick.title; f.order.value = pick.n; } };
       const pv = () => $("#pv").innerHTML = R(f.theory.value) || `<span class="mut">Xem trước lí thuyết</span>`; pv(); f.theory.oninput = pv;
-      on("form", "submit", async (_, e) => { e.preventDefault(); const errs = [], fig = /tikzpicture/.test(f.theory.value) ? await window.TikZ.text(f.theory.value, errs, "Lí thuyết") : ""; if (errs.length) return toast(errs[0]); await S.set("lessons", id === "moi" ? null : id, { theoryFig: fig, grade: f.grade.value, order: +f.order.value || 0, chapter: f.chapter.value.trim(), title: f.title.value.trim(), video: f.video.value.trim(), pdf: f.pdf.value.trim(), theory: f.theory.value, published: f.published.checked, public: f.public.checked }); toast("Đã lưu."); bhView.g = f.grade.value; if (bhView.open) bhView.open.add(window.CHUONG.find(f.grade.value, "", f.chapter.value) || "none"); go("#/gv/baihoc"); });
+      on("form", "submit", async (_, e) => { e.preventDefault(); const errs = [], fig = /tikzpicture/.test(f.theory.value) ? await window.TikZ.text(f.theory.value, errs, "Lí thuyết") : ""; if (errs.length) return toast(errs[0]); await S.set("lessons", id === "moi" ? null : id, { theoryFig: fig, grade: f.grade.value, order: +f.order.value || 0, chapter: f.chapter.value.trim(), bai: +f.bai.value || 0, title: f.title.value.trim(), video: f.video.value.trim(), pdf: f.pdf.value.trim(), theory: f.theory.value, published: f.published.checked, public: f.public.checked }); toast("Đã lưu."); if (bhView.g !== f.grade.value) bhView.open = null; bhView.g = f.grade.value; if (bhView.open) bhView.open.add(window.CHUONG.find(f.grade.value, "", f.chapter.value) || "none"); go("#/gv/baihoc"); });
       return delBtn("#del", async () => { await S.del("lessons", id); go("#/gv/baihoc"); });
     }
     const a = (await S.list("lessons")).sort(byBook), C2 = window.CHUONG;
@@ -435,20 +456,27 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
     const g = bhView.g, mine = a.filter(l => String(l.grade) === g), chs = C2.of(g);
     const loose = chs.length ? mine.filter(l => !chapterOf(l)) : mine;
     // Lần đầu vào khối: mở sẵn các chương đang có bài
-    if (!bhView.open) bhView.open = new Set(mine.map(l => chapterOf(l) || "none"));
-    const box = (key, label, list, add, cls) => `<details class="ch ${cls}${list.length ? "" : " empty0"}" data-ch="${key}" ${bhView.open.has(key) ? "open" : ""}><summary><b>${h(label)}</b><span class="tag ${cls ? "warn" : list.length ? "ok" : ""}">${list.length} bài</span></summary>${list.length ? `<div class="lessons">${list.map(l => lessonCard(l, "#/gv/baihoc/")).join("")}</div>` : ""}${add}</details>`;
+    if (!bhView.open) bhView.open = new Set([...chs.map(c => c.id), ...mine.map(l => chapterOf(l) || "none")]);
+    const box = (key, label, list, add, cls, c) => {
+      const book = c && c.bai.length, done = book ? c.bai.filter(b => list.some(l => C2.slot(l, c) === b.n)).length : 0;
+      const inner = book ? slots(c, list, "#/gv/baihoc/", b => `<a class="btn" href="#/gv/baihoc/moi" data-add="${h(c.title)}" data-bai="${b.n}">+ Soạn bài này</a>`) : list.length ? `<div class="lessons">${list.map(l => lessonCard(l, "#/gv/baihoc/")).join("")}</div>` : "";
+      return `<details class="ch ${cls}${list.length ? "" : " empty0"}" data-ch="${key}" ${bhView.open.has(key) ? "open" : ""}><summary><b>${h(label)}</b><span class="tag ${cls ? "warn" : list.length ? "ok" : ""}">${book ? `đã soạn ${done}/${c.bai.length} bài` : list.length + " bài"}</span></summary>${inner}${add}</details>`;
+    };
     main.innerHTML = `<div class="row sp"><h1>Bài học</h1><a class="btn pri" href="#/gv/baihoc/moi">+ Thêm bài học</a></div>
 <div class="chtabs">${grades.map(v => `<button type="button" data-g="${v}" class="${v === g ? "on" : ""}">Toán ${v}<small>${a.filter(l => String(l.grade) === v).length} bài</small></button>`).join("")}</div>
 <input id="tim" type="search" placeholder="Tìm theo tên trong khối đang xem…" aria-label="Tìm theo tên">
 ${loose.length ? box("none", chs.length ? "Chưa khớp chương nào (mở bài để chọn chương)" : "Bài học", loose, "", "loose") : ""}
-${chs.map(c => box(c.id, c.label, mine.filter(l => chapterOf(l) === c.id), `<p><a class="btn" href="#/gv/baihoc/moi" data-add="${h(c.title)}">+ Thêm bài vào chương này</a></p>`, "")).join("")}`;
+${chs.map(c => box(c.id, c.label, mine.filter(l => chapterOf(l) === c.id), `<p><a class="btn" href="#/gv/baihoc/moi" data-add="${h(c.title)}">+ Thêm bài khác vào chương này</a></p>`, "", c)).join("")}`;
     on("#tim", "input", el => {
       const q = el.value.trim().toLowerCase(); main.querySelectorAll("a.lesson").forEach(c => c.style.display = c.dataset.t.includes(q) ? "" : "none");
-      main.querySelectorAll("details.ch").forEach(d => { const n = [...d.querySelectorAll("a.lesson")].filter(c => !c.style.display).length; d.hidden = !!q && !n; d.open = q ? !!n : bhView.open.has(d.dataset.ch); });
+      main.querySelectorAll(".slot").forEach(s => s.hidden = !!q && !(s.dataset.t || "").includes(q) && ![...s.querySelectorAll("a.lesson")].some(c => !c.style.display));
+      // gõ trúng tên bài trong sách thì hiện luôn các bài đã soạn dưới tên đó
+      main.querySelectorAll(".slot:not([hidden])").forEach(s => { if (q && (s.dataset.t || "").includes(q)) s.querySelectorAll("a.lesson").forEach(c => c.style.display = ""); });
+      main.querySelectorAll("details.ch").forEach(d => { const n = d.querySelector(".slot") ? d.querySelectorAll(".slot:not([hidden])").length : [...d.querySelectorAll("a.lesson")].filter(c => !c.style.display).length; d.hidden = !!q && !n; d.open = q ? !!n : bhView.open.has(d.dataset.ch); });
     });
     on("[data-g]", "click", b => { bhView.g = b.dataset.g; bhView.open = null; return gvLessons(); });
     on("details.ch summary", "click", s => { const d = s.parentNode; setTimeout(() => d.open ? bhView.open.add(d.dataset.ch) : bhView.open.delete(d.dataset.ch)); });
-    on("[data-add]", "click", b => { bhPreset = { grade: bhView.g, chapter: b.dataset.add }; });
+    on("[data-add]", "click", b => { const n = +b.dataset.bai || 0, c = C2.of(bhView.g).find(x => x.title === b.dataset.add), item = c && c.bai.find(x => x.n === n); bhPreset = Object.assign({ grade: bhView.g, chapter: b.dataset.add }, item ? { bai: n, title: item.title, order: n } : {}); });
   }
   // Trang thêm/sửa/xem/kết quả dùng chung địa chỉ, nên tự tô đúng mục Đề thi hoặc Bài tập trên menu
   const markNav = k => document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#/gv/" + k));
@@ -461,7 +489,7 @@ ${chs.map(c => box(c.id, c.label, mine.filter(l => chapterOf(l) === c.id), `<p><
       const lessonOf = () => L.find(l => l.id === f.lessonId.value);
       const gradeNow = () => String((lessonOf() || {}).grade || f.grade.value);
       const fill = chosen => { const g = gradeNow(), l = lessonOf(), cur = window.CHUONG.find(g, chosen, l && l.chapter); f.chapter.innerHTML = `<option value="">Chưa xếp chương</option>` + window.CHUONG.of(g).map(c => `<option value="${c.id}" ${c.id === cur ? "selected" : ""}>${h(c.label)}</option>`).join(""); };
-      if (nw && preset && preset.kind === kindOf(e)) { f.grade.value = preset.grade; fill(preset.chapter); } else fill(e.chapter);
+      if (nw && preset && preset.kind === kindOf(e)) { f.grade.value = preset.grade; fill(preset.chapter); if (preset.title) f.title.value = preset.title; } else fill(e.chapter);
       preset = null;
       f.grade.onchange = f.lessonId.onchange = () => fill(f.chapter.value);
       const pv = async () => { const p = T.parse(f.tex.value); if (/tikzpicture/.test(f.tex.value)) $("#pv").innerHTML = "<p>Đang vẽ hình, lần đầu có thể mất vài chục giây…</p>"; p.figErr = await window.TikZ.apply(p); p.warn.push(...p.figErr); $("#pv").innerHTML = `<h2>Đọc được ${p.questions.length} câu</h2>${p.warn.map(w => `<p class="card" style="color:var(--bad)">${h(w)}</p>`).join("")}${paper(p.questions, p.keys.map(x => x.a), p.keys)}`; return p; };
@@ -496,13 +524,15 @@ ${chs.map(c => box(c.id, c.label, mine.filter(l => chapterOf(l) === c.id), `<p><
       const C = window.CHUONG, info = e => { const l = L.find(x => x.id === e.lessonId), g = String(examGrade(e, L) || ""); return { e, g, c: C.find(g, e.chapter, l && l.chapter) }; };
       const I = a.map(info), grades = ["10", "11", "12"];
       if (!grades.includes(btView.g)) btView.g = [...grades].reverse().find(g => I.some(x => x.g === g)) || "12";
-      const g = btView.g, chs = C.of(g), loose = I.filter(x => !x.c && (x.g === g || !grades.includes(x.g)));
+      const g = btView.g, chs = C.of(g);
+      if (!btView.seen.has(g)) { btView.seen.add(g); chs.forEach(c => c.bai.length && btView.open.add(c.id)); }
+      const loose = I.filter(x => !x.c && (x.g === g || !grades.includes(x.g)));
       const box = (key, label, list, add) => `<details class="ch${list.length ? "" : " empty0"}" data-ch="${key}" ${btView.open.has(key) ? "open" : ""}><summary><b>${h(label)}</b><span class="tag ${list.length ? "ok" : ""}">${list.length} bài</span></summary>${list.map(x => card(x.e)).join("")}${add}</details>`;
       const pick = x => `<label class="f mv">Xếp vào chương<select data-set="${x.e.id}"><option value="">Chọn chương…</option>${C.of(grades.includes(x.g) ? x.g : g).map(c => `<option value="${c.id}">${h(c.label)}</option>`).join("")}</select></label>`;
       return `<div class="chtabs">${grades.map(v => `<button type="button" data-g="${v}" class="${v === g ? "on" : ""}">Toán ${v}<small>${I.filter(x => x.g === v).length} bài</small></button>`).join("")}</div>
 <input id="tim" type="search" placeholder="Tìm theo tên trong khối đang xem…" aria-label="Tìm theo tên">
 ${loose.length ? `<details class="ch loose" data-ch="none" ${btView.open.has("none") ? "open" : ""}><summary><b>Chưa xếp chương</b><span class="tag warn">${loose.length} bài</span></summary>${loose.map(x => card(x.e) + pick(x)).join("")}</details>` : ""}
-${chs.map(c => box(c.id, c.label, I.filter(x => x.g === g && x.c === c.id), `<p><a class="btn" href="#/gv/de/moibt" data-add="${c.id}">+ Thêm bài vào chương này</a></p>`)).join("")}`;
+${chs.map(c => box(c.id, c.label, I.filter(x => x.g === g && x.c === c.id), (c.bai.length ? `<div class="names"><b>Các bài trong chương</b>${c.bai.map(b => `<div class="row sp slot"><span class="sname">Bài ${b.n}. ${h(b.title)}</span><a class="btn" href="#/gv/de/moibt" data-add="${c.id}" data-title="${h(b.title)}">+ Bài tập</a></div>`).join("")}</div>` : "") + `<p><a class="btn" href="#/gv/de/moibt" data-add="${c.id}">+ Thêm bài tập khác vào chương này</a></p>`)).join("")}`;
     };
     main.innerHTML = `<div class="row sp"><h1>${KIND[k]}</h1><a class="btn pri" href="#/gv/de/${k === "bt" ? "moibt" : "moi"}">+ Thêm ${KIND[k].toLowerCase()}</a></div>${rescue}${k === "bt" ? byChapter() : a.length ? `<input id="tim" type="search" placeholder="Tìm theo tên…" aria-label="Tìm theo tên">${a.map(card).join("")}` : `<div class="card empty"><h3>Chưa có ${KIND[k].toLowerCase()} nào</h3><p class="mut">Bấm “Thêm ${KIND[k].toLowerCase()}”, dán nội dung TeX rồi lưu. Học sinh sẽ thấy ngay khi bài được bật “Hiện cho học sinh”.</p></div>`}`;
     on("[data-hide]", "click", async b => { await S.set("site", "hidden", { list: off.concat(b.dataset.hide) }); toast("Đã ẩn. Bài làm của học sinh vẫn còn."); gvExams(null, k); });
@@ -515,9 +545,9 @@ ${chs.map(c => box(c.id, c.label, I.filter(x => x.g === g && x.c === c.id), `<p>
       const q = el.value.trim().toLowerCase(); document.querySelectorAll(".gvw").forEach(c => c.hidden = !c.dataset.t.includes(q));
       main.querySelectorAll("details.ch").forEach(d => { const n = d.querySelectorAll(".gvw:not([hidden])").length; d.hidden = !!q && !n; d.open = q ? !!n : btView.open.has(d.dataset.ch); });
     });
-    on("[data-g]", "click", b => { btView.g = b.dataset.g; btView.open.clear(); return gvExams(null, k); });
+    on("[data-g]", "click", b => { btView.g = b.dataset.g; btView.open.clear(); btView.seen.clear(); return gvExams(null, k); });
     on("details.ch summary", "click", s => { const d = s.parentNode; setTimeout(() => d.open ? btView.open.add(d.dataset.ch) : btView.open.delete(d.dataset.ch)); });
-    on("[data-add]", "click", b => { preset = { kind: "bt", grade: btView.g, chapter: b.dataset.add }; });
+    on("[data-add]", "click", b => { preset = { kind: "bt", grade: btView.g, chapter: b.dataset.add, title: b.dataset.title || "" }; });
     on("[data-set]", "change", async s => { if (!s.value) return; await S.set("exams", s.dataset.set, { chapter: s.value, grade: s.value.split("-")[0] }); btView.g = s.value.split("-")[0]; btView.open.add(s.value); toast("Đã xếp vào chương."); return gvExams(null, k); });
     on("[data-mv]", "click", async b => { await S.set("exams", b.dataset.mv, { kind: other }); toast("Đã chuyển sang " + KIND[other] + "."); gvExams(null, k); });
   }
