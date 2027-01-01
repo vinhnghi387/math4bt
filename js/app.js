@@ -110,13 +110,23 @@
     const v = ytId(l.video), pdf = safeUrl(l.pdf), dp = driveP(l.pdf);
     const body = [
       () => `<div class="card">${R(l.theoryFig || l.theory) || "Chưa có lí thuyết."}</div>${pdf ? `<p><a class="btn" href="${h(pdf)}" target="_blank" rel="noopener">Mở tài liệu PDF</a></p>${dp ? `<iframe class="pdf" src="${dp}" title="Tài liệu"></iframe>` : ""}` : ""}`,
-      () => v ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${v}" title="${h(l.title)}" allowfullscreen></iframe></div>` : `<p class="mut">Bài này chưa có video.</p>`,
+      () => { const video = v ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${v}" title="${h(l.title)}" allowfullscreen></iframe></div>` : `<p class="mut">Bài này chưa có video.</p>`;
+        // có cả video và tài liệu Drive thì đặt cạnh nhau để vừa xem vừa dò
+        return v && dp ? `<div class="side"><div>${video}</div><iframe class="pdf" src="${dp}" title="Tài liệu của bài"></iframe></div>` : video + (pdf ? `<p><a class="btn" href="${h(pdf)}" target="_blank" rel="noopener">Mở tài liệu PDF</a></p>` : ""); },
       () => !user ? `<p>Em đăng nhập để làm bài và được chấm điểm.</p>${loginBtns()}` : examCards(ex),
       () => !user ? `<p>Em đăng nhập để lưu câu sai.</p>${loginBtns()}` : `<div id="rv"><p>Đang tải…</p></div>`
     ];
+    // Các bài cùng chương, và những bài em đã đánh dấu học xong
+    let near = [], got = {};
+    try {
+      near = (await S.list("lessons", user ? [["published", true]] : [["published", true], ["public", true]])).filter(x => String(x.grade) === String(l.grade) && chapterOf(x) === chapterOf(l)).sort(byBook);
+      if (stu()) got = Object.assign({}, await X.lessonsDone());
+    } catch (e) {}
+    const chapterList = () => near.length < 2 ? "" : `<details class="card chlist"${innerWidth > 640 ? " open" : ""}><summary><b>Bài trong chương</b>${stu() ? ` <span class="mut">${near.filter(x => got[x.id]).length}/${near.length} đã xong</span>` : ""}</summary>${near.map(x => `<a href="#/bai/${x.id}" class="${x.id === id ? "on" : ""}"><span>${h(x.title)}</span>${got[x.id] ? `<span class="tag ok">Xong</span>` : ""}</a>`).join("")}</details>`;
     const draw = async i => {
-      main.innerHTML = `<p><a href="#/">Tất cả bài học</a></p><h1>${h(l.title)}</h1><div class="steps">${N.map((n, j) => `<button data-s="${j}" class="${i === j ? "on" : ""}">${j + 1}. ${n}</button>`).join("")}</div>${body[i]()}${i < 3 ? `<p class="next"><button class="pri" data-s="${i + 1}">Tiếp theo: ${N[i + 1]} →</button></p>` : ""}`;
+      main.innerHTML = `<p><a href="#/">Tất cả bài học</a></p><h1>${h(l.title)}</h1><div class="steps">${N.map((n, j) => `<button data-s="${j}" class="${i === j ? "on" : ""}">${j + 1}. ${n}</button>`).join("")}</div>${body[i]()}${i < 3 ? `<p class="next"><button class="pri" data-s="${i + 1}">Tiếp theo: ${N[i + 1]} →</button></p>` : ""}${i === 3 && stu() ? `<p class="next"><button id="les" class="${got[id] ? "" : "pri"}">${got[id] ? "✓ Đã học xong (bấm để bỏ)" : "✓ Đánh dấu đã học xong bài này"}</button></p>` : ""}${chapterList()}`;
       on("[data-s]", "click", b => draw(+b.dataset.s)); bindLogin();
+      on("#les", "click", async b => { b.disabled = true; const now = !got[id]; try { await X.markLesson(id, now); got[id] = now; if (now) toast("Đã ghi: em học xong bài này."); } catch (e) { toast("Chưa lưu được, em kiểm tra mạng nhé."); } await draw(3); });
       if (i === 3 && stu()) await review(main.querySelector("#rv"), ex);
       if (i === 3 && user && !stu()) main.querySelector("#rv").innerHTML = `<p class="mut">Câu sai của học sinh trong lớp sẽ hiện ở đây.</p>`;
     };
@@ -291,10 +301,10 @@ ${Object.keys(NAME).map(t => { const g = qs.map((q, i) => [q, i]).filter(x => x[
     const ids = only && only.map(e => e.id), L = {}, wrong = []; 
     if (!ids) all.splice(0, all.length, ...await inGrade(all));
     const list = all.filter(e => e.revealed && (!ids || ids.includes(e.id)) && subs.some(s => s.examId === e.id && s.status === "done"));
-    const data = await Promise.all(list.map(e => Promise.all([S.get("content", e.id), S.get("keys", e.id)])));
-    list.forEach((e, n) => { const s = subs.find(x => x.examId === e.id), [c, k] = data[n], g = T.grade(c.questions, k.keys, s.answers); L[e.id] = [e.title, g.right, c.questions.length]; g.per.forEach((p, i) => { if (!p.ok) wrong.push([e, c.questions[i], k.keys[i]]); }); });
+    const data = await Promise.all(list.map(e => Promise.all([S.get("content", e.id), S.get("keys", e.id)]))); const marks = [];
+    list.forEach((e, n) => { const s = subs.find(x => x.examId === e.id), [c, k] = data[n], g = T.grade(c.questions, k.keys, s.answers); L[e.id] = [e.title, g.right, c.questions.length]; g.per.forEach((p, i) => { marks.push([c.questions[i], p.ok]); if (!p.ok) wrong.push([e, c.questions[i], k.keys[i]]); }); });
     if (!list.length) return box.innerHTML = `<p class="mut">Chưa có bài nào được chấm. Em làm phần Luyện tập trước nhé.</p>`;
-    box.innerHTML = `<h2>Mức độ nắm bài</h2>${Object.values(L).map(([t, r, n]) => `<div class="card"><div class="row sp"><b>${h(t)}</b><span>${r}/${n} câu đúng</span></div><div class="meter"><i style="width:${n ? r / n * 100 : 0}%"></i></div></div>`).join("")}<h2>Sổ câu sai (${wrong.length})</h2><div id="ws"></div>`;
+    box.innerHTML = `<h2>Mức độ nắm bài</h2>${Object.values(L).map(([t, r, n]) => `<div class="card"><div class="row sp"><b>${h(t)}</b><span>${r}/${n} câu đúng</span></div><div class="meter"><i style="width:${n ? r / n * 100 : 0}%"></i></div></div>`).join("")}${only ? X.lessonDang(marks) : ""}<h2>Sổ câu sai (${wrong.length})</h2><div id="ws"></div>`;
     const w = box.querySelector("#ws"); if (!wrong.length) return w.innerHTML = `<p>Không có câu sai nào.</p>`;
     const ans = {};
     w.innerHTML = wrong.map(([e, q], i) => `<div data-w="${i}">${qHtml(q, i, undefined)}<p style="margin:-4px 0 18px"><button data-ck="${i}">Kiểm tra câu này</button> <span class="mut">${h(e.title)}</span></p></div>`).join("");

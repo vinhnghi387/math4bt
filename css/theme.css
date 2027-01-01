@@ -102,3 +102,23 @@ a.pet{display:flex;align-items:center;gap:14px}a.pet>div{flex:1}a.pet .owl{flex:
 .arena b{font-size:1.4rem}
 .arena em{position:absolute;top:-8px;right:-4px;padding:1px 8px;border-radius:99px;background:#1f8a4c;color:#fff;font-style:normal;font-weight:700;font-size:.8rem}
 .step h2 i{display:inline-grid;place-items:center;width:1.6em;height:1.6em;margin-right:6px;border-radius:50%;background:#f6b91a;color:#14224a;font-style:normal;font-size:.9em}
+/* Bài học: video cạnh tài liệu, danh sách bài trong chương */
+.side{display:grid;gap:12px;align-items:start}.side .vid{min-width:0}
+@media (min-width:1000px){.side{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.side .pdf{height:520px}}
+.chlist{margin-top:18px}.chlist summary{cursor:pointer;min-height:32px}
+.chlist a{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px;border-top:1px solid var(--line);color:var(--ink);text-decoration:none}
+.chlist a.on{background:#eaf6f3;font-weight:700;border-radius:var(--r-s)}
+/* Trang chủ sinh động */
+.feats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.feat{display:flex;flex-direction:column;gap:4px;margin:0}.feat span{font-size:1.8rem}
+.hero.home{position:relative;overflow:hidden}.hero.home>div:first-child,.hero.home>img{position:relative;z-index:1}
+.floats{position:absolute;inset:0;pointer-events:none}
+.floats i{position:absolute;font-style:normal;font-weight:700;font-size:2rem;color:rgba(255,255,255,.16);animation:drift 9s ease-in-out infinite alternate}
+.floats i:nth-child(1){left:4%;top:8%}.floats i:nth-child(2){left:38%;top:5%;animation-delay:-2s}.floats i:nth-child(3){left:57%;top:18%;animation-delay:-4s}.floats i:nth-child(4){left:90%;top:10%;animation-delay:-1s}
+.floats i:nth-child(5){left:47%;top:70%;animation-delay:-5s}.floats i:nth-child(6){left:68%;top:78%;animation-delay:-3s}.floats i:nth-child(7){left:93%;top:66%;animation-delay:-6s}.floats i:nth-child(8){left:28%;top:82%;animation-delay:-7s}
+@keyframes drift{from{transform:translateY(-8px) rotate(-8deg)}to{transform:translateY(14px) rotate(10deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+.feats>*,.today>*,.bigc,.badges>*{animation:rise .5s ease both}
+.feats>:nth-child(2),.today>:nth-child(2),.badges>:nth-child(2){animation-delay:.07s}.feats>:nth-child(3),.today>:nth-child(3),.badges>:nth-child(3){animation-delay:.14s}
+.feats>:nth-child(4),.today>:nth-child(4),.badges>:nth-child(4){animation-delay:.21s}.feats>:nth-child(n+5),.today>:nth-child(n+5),.badges>:nth-child(n+5){animation-delay:.28s}
+@media (prefers-reduced-motion:reduce){.floats i,.feats>*,.today>*,.bigc,.badges>*{animation:none}}

@@ -39,6 +39,7 @@ window.Extra = function (A) {
   };
   const keep = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
+  const FEATS = [["▶️", "Video bài giảng", "Bài có video thì xem ngay trên web"], ["✅", "Chấm điểm tự động", "Nộp bài là biết điểm và dạng còn yếu"], ["🧩", "Luyện theo dạng", "Xem phương pháp, ví dụ mẫu rồi tự làm"], ["📕", "Sổ tay lỗi sai", "Câu làm sai được gom lại để làm lại"], ["🎮", "Trò chơi và thi đua", "Cú vượt sông, Đấu trường toán, nuôi cú"], ["🧮", "Máy tính cầm tay", "Bấm máy ngay cạnh bài đang làm"]];
   async function landing() {
     const [s, L, D, DK, SM] = await Promise.all([site(), S.list("lessons", [["published", true], ["public", true]]), S.list("drills", [["published", true], ["public", true]]), decks(), samples()]);
     const today = (new Date().getDay() + 6) % 7;
@@ -46,8 +47,9 @@ window.Extra = function (A) {
     const docs = lines(s.docs).filter(d => link(d[1]));
     const tel = s.phone.replace(/[^\d+]/g, ""), contact = s.teacher !== DEF.teacher || tel || link(s.zalo) || link(s.facebook);
     main.innerHTML = `<section class="hero home"><div><p class="pill">${h(s.badge)}</p><h1>${h(C.tenWeb)}</h1><p>${h(C.moTa)}</p><p class="ask">Em học lớp mấy?</p><div class="gpick">${["10", "11", "12"].map(g => `<button type="button" data-g="${g}">Lớp ${g}</button>`).join("")}</div><div class="login">${loginBtns()}</div></div>
-<img src="img/logo.png" alt="Logo ${h(C.tenWeb)}"></section>
+<img src="img/logo.png" alt="Logo ${h(C.tenWeb)}"><div class="floats" aria-hidden="true">${["∫", "π", "√x", "Σ", "Δ", "∞", "x²", "f′"].map(x => `<i>${x}</i>`).join("")}</div></section>
 <div id="quiz"></div>
+<h2>Tất cả trong một lớp học</h2><div class="feats">${FEATS.map(([i, t, d]) => `<div class="card feat"><span aria-hidden="true">${i}</span><b>${t}</b><small class="mut">${d}</small></div>`).join("")}</div>
 <h2>Học ngay, không cần tài khoản</h2><div class="g3 big3" id="big"></div>
 <div id="thu"></div>
 ${week ? `<h2>Lịch học</h2>${week}` : ""}
@@ -332,24 +334,40 @@ ${rev ? `<p class="mut">Ôn bài để nhớ lâu, không tính điểm.</p>` : 
   // Giáo viên mở bảng là tính lại cho cả lớp từ bài nộp thật
   async function syncAll() {
     const [users, E, subs, prog, old, cl, D] = await Promise.all([S.list("users"), S.list("exams"), S.list("submissions"), S.list("progress"), S.list("rank"), S.get("site", "classes"), S.list("drills")]);
-    const cache = {}, ok = users.filter(u => u.status === "approved");
+    const cache = {}, ok = users.filter(u => u.status === "approved"), writes = [];
     for (const u of ok) {
       const c = ((cl && cl.list) || []).find(c => c.name === u.lop), was = old.find(r => r.id === u.id), p = prog.find(x => x.id === u.id);
-      await S.set("rank", u.id, Object.assign({ name: u.name, lop: u.lop, grade: String((c && c.grade) || (was && was.grade) || ""), xp: xpOf(p, D) }, await scoreOf(E, subs.filter(s => s.uid === u.id), cache)));
+      const row = Object.assign({ name: u.name, lop: u.lop, grade: String((c && c.grade) || (was && was.grade) || ""), xp: xpOf(p, D) }, await scoreOf(E, subs.filter(s => s.uid === u.id), cache));
+      // chỉ ghi những dòng có thay đổi: đỡ chậm và đỡ tốn lượt ghi Firebase
+      if (!was || Object.keys(row).some(k => was[k] !== row[k])) writes.push([u.id, row]);
     }
+    for (let i = 0; i < writes.length; i += 20) await Promise.all(writes.slice(i, i + 20).map(([id, row]) => S.set("rank", id, row)));
     await Promise.all(old.filter(r => !ok.some(u => u.id === r.id)).map(r => S.del("rank", r.id)));
   }
   let tab = "tong", scope = "";
   async function board() {
     const boss = A.user().teacher;
     main.innerHTML = `<h1>Bảng xếp hạng</h1><p class="mut">Đang tính điểm…</p>`;
-    let R;
-    try { await (boss ? syncAll() : syncRank()); R = await S.list("rank"); }
-    catch (e) { return main.innerHTML = `<h1>Bảng xếp hạng</h1><p class="card">${boss ? "Chưa đọc được bảng xếp hạng. Thầy/cô hãy dán luật mới (firestore.rules) vào Firebase rồi bấm Publish." : "Bảng xếp hạng chưa sẵn sàng, em quay lại sau nhé."}</p>`; }
-    const me = boss ? "" : A.user().uid, mine = R.find(r => r.id === me);
-    const groups = boss ? [...[...new Set(R.map(r => r.lop))].sort().map(l => ["l" + l, l]), ...["12", "11", "10"].map(g => ["k" + g, "Toán " + g]), ["", "Tất cả"]] : [["l" + mine.lop, "Lớp em"], ["k" + mine.grade, "Khối " + mine.grade]];
+    const me = boss ? "" : A.user().uid;
+    let R = [], mine, groups = [], draw = null;
+    const load = async () => {
+      R = await S.list("rank"); mine = R.find(r => r.id === me);
+      groups = boss ? [...[...new Set(R.map(r => r.lop))].sort().map(l => ["l" + l, l]), ...["12", "11", "10"].map(g => ["k" + g, "Toán " + g]), ["", "Tất cả"]] : mine ? [["l" + mine.lop, "Lớp em"], ["k" + mine.grade, "Khối " + mine.grade]] : [];
+    };
+    // Hiện ngay bảng đã lưu, tính lại điểm ở phía sau rồi cập nhật
+    const here = () => (location.hash || "").startsWith("#/xephang");
+    const refresh = async () => {
+      try { await (boss ? syncAll() : syncRank()); await load(); if (here() && draw && groups.length) draw(); }
+      catch (e) {
+        if (!here()) return;
+        if (draw && R.length && groups.length) return toast("Chưa cập nhật được điểm mới, đang hiện bảng lưu lần trước.");
+        main.innerHTML = `<h1>Bảng xếp hạng</h1><p class="card">${boss ? "Chưa đọc được bảng xếp hạng. Thầy/cô hãy dán luật mới (firestore.rules) vào Firebase rồi bấm Publish." : "Bảng xếp hạng chưa sẵn sàng, em quay lại sau nhé."}</p>`;
+      }
+    };
+    try { await load(); } catch (e) {}
+    const cached = R.length > 0 && groups.length > 0;
     const T2 = [["tong", "Tổng", total], ["xp", "Chặng luyện", r => r.xp], ["de", "Đề thi", r => r.de], ["bt", "Bài tập", r => r.bt]];
-    const draw = () => {
+    draw = () => {
       if (!groups.some(x => x[0] === scope)) scope = groups[0][0];
       const val = T2.find(x => x[0] === tab)[2];
       const L = R.filter(r => !scope || (scope[0] === "k" ? r.grade === scope.slice(1) : r.lop === scope.slice(1))).sort((a, b) => val(b) - val(a) || a.name.localeCompare(b.name, "vi"));
@@ -363,7 +381,8 @@ ${L.length >= 3 && val(L[2]) > 0 ? `<div class="podium">${[1, 0, 2].map(i => `<d
       on("[data-tab]", "click", b => { tab = b.dataset.tab; draw(); });
       on("#scope", "change", s => { scope = s.value; draw(); });
     };
-    draw();
+    if (cached) { draw(); refresh(); return; }
+    await refresh();
   }
 
   // ===== BẢN ĐỒ NĂNG LỰC =====
@@ -980,6 +999,14 @@ ${shown.length ? shown.map((x, i) => `<details class="ch"><summary><b>${h(x.from
     const st = A.stu();
     return `<div class="card"><h3>Nhận xét theo dạng</h3>${worst(m).map(([n, x]) => dangRow(n, x, st && x.ok < x.n ? `<a class="btn" href="${h(dangLink(n))}">Luyện dạng này</a>` : "")).join("")}</div>`;
   }
+  // Ôn lại theo dạng ngay trong bài học: dạng yếu xếp trước, dưới 80% thì nhắc "nên ôn"
+  function lessonDang(marks) {
+    const m = new Map(); marks.forEach(([q, ok]) => tally(m, q, ok));
+    if (!m.size) return "";
+    return `<h2>Ôn theo từng dạng</h2><div class="card">${worst(m).map(([n, x]) => dangRow(n, x, `${x.ok / x.n < PASS ? `<span class="tag warn">Nên ôn</span>` : ""}<a class="btn" href="${h(dangLink(n))}">Luyện dạng này</a>`)).join("")}</div>`;
+  }
+  const lessonsDone = async () => (await progress()).done._les || {};
+  const markLesson = async (id, on) => { const old = await lessonsDone(); await saveDone({ _les: Object.assign({}, old, { [id]: on }) }); };
   async function dangData() {
     const g = String(A.khoi()), uid = A.user().uid;
     const [subs, E, L, P, D] = await Promise.all([S.list("submissions", [["uid", uid]]), S.list("exams", [["published", true]]), S.list("lessons", [["published", true]]), progress(), drills()]);
@@ -1162,5 +1189,5 @@ ${step(3, "Em làm, web chấm", `<div class="card"><button type="button" class=
     draw();
   }
 
-  return { arena, petPage, dangBox, dangPage, river, notebook, roadmap, gvMap, noteOf, gvHome, gvStats, sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
+  return { missions, lessonDang, lessonsDone, markLesson, arena, petPage, dangBox, dangPage, river, notebook, roadmap, gvMap, noteOf, gvHome, gvStats, sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
 };
