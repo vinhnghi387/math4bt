@@ -1024,91 +1024,6 @@ ${step(3, "Em làm, web chấm", `<div class="card"><button type="button" class=
       pane({ title: "Luyện dạng: " + name }, some.map(x => x.q), some.map(x => x.k), {}, new Set()); scrollTo(0, 0);
     });
   }
-  // In đề cương theo dạng (bản giấy cho em thiếu điện thoại). Chỉ lấy chặng đã công bố và đề, bài tập đã cho xem đáp án.
-  const deView = { g: "12", off: new Set(), max: 8, key: false, title: "" };
-  async function gvDeCuong() {
-    const [E, L, D] = await Promise.all([S.list("exams", [["published", true]]), S.list("lessons"), drills()]);
-    const pool = new Map(); // "khối|dạng" -> { g, name, items, open: em nào quét QR cũng luyện được }
-    const add = (g, q, k, drill) => {
-      if (!q.dang || !k) return; const id = g + "|" + q.dang, x = pool.get(id) || { g, name: q.dang, items: [], open: false };
-      x.items.push({ q, k }); if (drill) x.open = true; pool.set(id, x);
-    };
-    D.filter(d => d.published).forEach(d => d.questions.forEach((q, i) => add(String(gr(d)), q, d.keys[i], true)));
-    await Promise.all(E.filter(e => e.revealed || e.instant).map(async e => {
-      const l = L.find(x => x.id === e.lessonId), g = String(e.grade || (l && l.grade) || "12");
-      try { const [c, k] = await Promise.all([S.get("content", e.id), S.get("keys", e.id)]); c.questions.forEach((q, i) => add(g, q, k.keys[i])); } catch (x) { toast("Không đọc được một đề, đề cương có thể thiếu câu."); }
-    }));
-    const grades = [...new Set([...pool.values()].map(x => x.g))].sort().reverse();
-    if (!grades.length) { main.innerHTML = `<h1>In đề cương</h1><div class="card"><p>Chưa có dạng nào in được. Thầy ghi <code>\\dang{Tên dạng}</code> trong một chặng đã công bố, hoặc trong đề, bài tập đã cho xem đáp án.</p><a class="btn" href="#/gv/dang">Quay lại</a></div>`; return; }
-    if (!grades.includes(deView.g)) { deView.g = grades[0]; deView.off.clear(); }
-    const list = () => [...pool.values()].filter(x => x.g === deView.g).sort((a, b) => a.name.localeCompare(b.name, "vi"));
-    const L4 = "ABCD";
-    const body = (x, n) => {
-      const q = x.q;
-      const o = q.type === "tn" ? `<div class="po">${q.opts.map((t, j) => `<div><b>${L4[j]}.</b> ${R(t)}</div>`).join("")}</div>`
-        : q.type === "ds" ? q.opts.map((t, j) => `<div class="ptf"><div>${"abcd"[j]}) ${R(t)}</div><span>Đ ☐ &nbsp; S ☐</span></div>`).join("")
-        : `<p>Đáp số: ....................</p>`;
-      return `<div class="pq"><b>${n}.</b> ${R(q.text)}${o}</div>`;
-    };
-    const ans = x => x.q.type === "tn" ? L4[x.k.a] : x.q.type === "ds" ? x.k.a.map((v, j) => "abcd"[j] + (v ? " Đ" : " S")).join(", ") : h(num(x.k.a));
-    const qrImg = n => { try { const q = window.qrcode(0, "M"); q.addData(location.href.split("#")[0] + dangLink(n)); q.make(); return `<figure class="pqr"><img src="${q.createDataURL(4, 8)}" alt="Mã QR"><figcaption>Quét để luyện</figcaption></figure>`; } catch (e) { return ""; } };
-    const sheet = () => {
-      const chosen = list().filter(x => !deView.off.has(x.name)), keys = [];
-      const parts = chosen.map((x, i) => {
-        const sample = x.items.find(y => y.k.sol && y.q.type === "tn") || x.items.find(y => y.k.sol);
-        const pp = (x.items.find(y => y.q.pp) || { q: {} }).q.pp, w = { tn: 0, ds: 1, tln: 2 };
-        const ex = x.items.filter(y => y !== sample).slice(0, deView.max).sort((a, b) => w[a.q.type] - w[b.q.type]);
-        if (ex.length) keys.push(`<p><b>Dạng ${i + 1}.</b> ${ex.map((y, j) => `${j + 1}) ${ans(y)}`).join("; &nbsp;")}</p>`);
-        return `<section class="pd">${x.open ? qrImg(x.name) : ""}<h2>Dạng ${i + 1}. ${h(x.name)}</h2>
-${pp ? `<div class="ppbox"><b>Phương pháp.</b> ${R(pp)}</div>` : ""}
-${sample ? `<h3>Ví dụ mẫu</h3>${body(sample, "Ví dụ")}<div class="pq"><b>Lời giải.</b> Đáp án: ${ans(sample)}. ${R(sample.k.sol)}</div>` : ""}
-${ex.length ? `<h3>Em tự làm</h3>${ex.map((y, j) => body(y, "Câu " + (j + 1))).join("")}` : ""}</section>`;
-      });
-      main.querySelector("#sheet").innerHTML = chosen.length ? `<header class="phead"><b>MATH FOR BT</b><h1>${h(deView.title || "Đề cương Toán " + deView.g)}</h1><p>Họ và tên: ................................................ &nbsp; Lớp: ..........</p></header>${parts.join("")}${deView.key && keys.length ? `<section class="pkey"><h2>Đáp án (bản của ${h(C.goiLa)})</h2>${keys.join("")}</section>` : ""}` : `<p class="mut">Chọn ít nhất một dạng.</p>`;
-      main.querySelector("#in").disabled = !chosen.length;
-    };
-    const draw = () => {
-      const all = list();
-      main.innerHTML = `<div class="noprint"><p><a href="#/gv/dang">Dạng toán và QR</a></p><h1>In đề cương</h1>
-<div class="card"><div class="g2"><label class="f">Khối<select id="dg">${grades.map(g => `<option ${g === deView.g ? "selected" : ""}>${h(g)}</option>`).join("")}</select></label><label class="f">Số bài tự làm mỗi dạng<input id="dm" type="number" min="0" max="50" value="${deView.max}"></label></div>
-<label class="f">Tiêu đề<input id="dt" maxlength="80" placeholder="Đề cương Toán ${h(deView.g)}" value="${h(deView.title)}"></label>
-<div class="picks">${all.map(x => `<label class="pick"><input type="checkbox" data-d="${h(x.name)}" ${deView.off.has(x.name) ? "" : "checked"}><span>${h(x.name)}<small class="mut">${x.items.length} câu${x.open ? "" : " · không in mã QR vì dạng này chưa có trong chặng nào"}</small></span></label>`).join("")}</div>
-<label class="pick"><input type="checkbox" id="dk" ${deView.key ? "checked" : ""}><span>Kèm đáp án ở cuối (bản của ${h(C.goiLa)}, không phát cho học sinh)</span></label>
-<button type="button" class="pri" id="in">🖨 In hoặc lưu PDF</button></div><p class="mut">Xem trước:</p></div><div id="sheet"></div>`;
-      on("#dg", "change", el => { deView.g = el.value; deView.off.clear(); draw(); });
-      on("#dm", "input", el => { deView.max = Math.max(0, Math.min(50, Math.floor(+el.value) || 0)); sheet(); });
-      on("#dt", "input", el => { deView.title = el.value; sheet(); });
-      on("[data-d]", "change", el => { el.checked ? deView.off.delete(el.dataset.d) : deView.off.add(el.dataset.d); sheet(); });
-      on("#dk", "change", el => { deView.key = el.checked; sheet(); });
-      on("#in", "click", () => window.print());
-      sheet();
-    };
-    draw();
-  }
-  async function gvDang() {
-    const [users, subs, E, D, Pr] = await Promise.all([S.list("users"), S.list("submissions"), S.list("exams", [["published", true]]), drills(), S.list("progress")]);
-    const ok = new Map(users.filter(u => u.status === "approved").map(u => [u.id, u])), m = new Map(), by = new Map(), names = new Set();
-    const add = (q, uid, right) => {
-      if (!q.dang || !ok.has(uid)) return; tally(m, q, right);
-      const st = by.get(q.dang) || new Map(), x = st.get(uid) || { ok: 0, n: 0 }; x.n++; if (right) x.ok++; st.set(uid, x); by.set(q.dang, st);
-    };
-    await Promise.all(E.map(async e => {
-      try {
-        const [c, k] = await Promise.all([S.get("content", e.id), S.get("keys", e.id)]); c.questions.forEach(q => q.dang && names.add(q.dang));
-        subs.filter(s => s.examId === e.id && s.status === "done").forEach(s => T.grade(c.questions, k.keys, s.answers).per.forEach((p, i) => add(c.questions[i], s.uid, p.ok)));
-      } catch (x) {}
-    }));
-    D.forEach(d => { d.questions.forEach(q => q.dang && names.add(q.dang)); Pr.forEach(p => { const w = (p.wrong || {})[d.id]; if (w) d.questions.forEach((q, i) => add(q, p.id, !w.includes(i))); }); });
-    const weak = n => [...(by.get(n) || [])].filter(([, x]) => x.ok / x.n < .5).map(([uid]) => `<a href="#/gv/hs/${h(uid)}">${h(ok.get(uid).name)}</a>`);
-    const rest = [...names].filter(n => !m.has(n));
-    const btn = n => `<button type="button" data-qr="${h(n)}">Mã QR</button>`;
-    main.innerHTML = `<h1>Dạng toán và QR</h1>${!names.size ? `<div class="card"><p>Chưa có câu nào được ghi dạng. Thầy mở bài tập, đề hoặc chặng rồi thêm dòng <code>\\dang{Tên dạng}</code> phía trên nhóm câu, sau đó Lưu. Muốn ghi phương pháp thì thêm <code>\\phuongphap{...}</code> ngay dưới dòng đó.</p></div>` : `<p class="mut">Dạng cả lớp hay sai xếp lên đầu. Mã QR mở thẳng phần ôn của dạng đó, thầy chụp lại để dán vào đề cương. Ghi <code>\\phuongphap{...}</code> ngay dưới <code>\\dang{...}</code> để học sinh xem phương pháp.</p>`}
-<div id="qrbox"></div>
-${m.size ? `<div class="card">${worst(m).map(([n, x]) => { const w = weak(n); return dangRow(n, x, btn(n)) + (w.length ? `<p class="mut">Nên kèm: ${w.join(", ")}</p>` : ""); }).join("")}</div>` : ""}
-${rest.length ? `<h2>Chưa có em nào làm</h2><div class="card">${rest.map(n => `<div class="dr row sp"><b>${h(n)}</b>${btn(n)}</div>`).join("")}</div>` : ""}`;
-    on("[data-qr]", "click", b => { main.querySelector("#qrbox").innerHTML = qr(dangLink(b.dataset.qr), h(b.dataset.qr), "Học sinh quét mã, đăng nhập rồi luyện:"); main.querySelector("#qrbox").scrollIntoView({ block: "center" }); });
-  }
-
   // ===== TRÒ CHƠI: CÚ VƯỢT SÔNG =====
   // Đúng thì cú nhảy sang hòn đá kế, sai thì mất một tim. Không cộng XP để xếp hạng vẫn công bằng.
   const STONES = 8;
@@ -1247,5 +1162,5 @@ ${rest.length ? `<h2>Chưa có em nào làm</h2><div class="card">${rest.map(n =
     draw();
   }
 
-  return { gvDeCuong, arena, petPage, dangBox, dangPage, gvDang, river, notebook, roadmap, gvMap, noteOf, gvHome, gvStats, sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
+  return { arena, petPage, dangBox, dangPage, river, notebook, roadmap, gvMap, noteOf, gvHome, gvStats, sample, gvSample, practice, planBox, bindPlan, cards, gvCards, overview, works, xpOf, board, landing, gvSite, path, drill, gvDrills, skillMap };
 };
