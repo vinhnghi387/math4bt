@@ -882,7 +882,8 @@ ${x.ls.length ? `<h4>📖 Học</h4><div class="chips">${x.ls.map(l => link("#/b
   }
   let mapView = { g: "", lop: "" };
   async function gvMap() {
-    const C = window.CHUONG, [users, subs, E, L, cl] = await Promise.all([S.list("users"), S.list("submissions"), S.list("exams", [["published", true]]), S.list("lessons"), S.get("site", "classes")]);
+    const C = window.CHUONG, [users, subs, E, L, cl, D, prog] = await Promise.all([S.list("users"), S.list("submissions"), S.list("exams", [["published", true]]), S.list("lessons"), S.get("site", "classes"), S.list("drills", [["published", true]]), S.list("progress")]);
+    const P = new Map(prog.map(p => [p.id, p]));
     const classes = (cl && cl.list) || [], gradeOf = u => String((classes.find(c => c.name === u.lop) || {}).grade || "");
     const info = E.map(e => { const l = L.find(x => x.id === e.lessonId), g = String(e.grade || (l && l.grade) || ""); return { e, g, c: C.find(g, e.chapter, l && l.chapter) }; });
     const us = users.filter(u => u.status === "approved");
@@ -898,13 +899,26 @@ ${x.ls.length ? `<h4>📖 Học</h4><div class="chips">${x.ls.map(l => link("#/b
       if (!lops.some(c => c.name === mapView.lop)) mapView.lop = "";
       const cols = C.of(g).concat({ id: "", label: "Khác" }).map(c => ({ c, ex: mineE.filter(x => x.c === c.id) })).filter(x => x.ex.length);
       const rows = us.filter(u => (gradeOf(u) === g || (!gradeOf(u) && mineE.some(x => scores[x.e.id + "_" + u.id] != null))) && (!mapView.lop || u.lop === mapView.lop)).sort((a, b) => a.name.localeCompare(b.name, "vi")).map(u => ({ u, cells: cols.map(col => { const s = col.ex.map(x => scores[x.e.id + "_" + u.id]).filter(v => v != null); return { v: avg(s), n: s.length, all: col.ex.length }; }) }));
+      // Chặng luyện: đã qua / đã thử theo từng chương (đọc từ tiến độ của từng em)
+      const mineD = D.filter(d => gr(d) === g).map(d => ({ d, c: C.find(g, "", d.topic) }));
+      const dcols = C.of(g).concat({ id: "", label: "Khác" }).map(c => ({ c, ds: mineD.filter(x => x.c === c.id).map(x => x.d) })).filter(x => x.ds.length);
+      const tried = (p, d) => !!((p.done || {})[d.id] || (p.wrong || {})[d.id]);
+      const inG = us.filter(u => (gradeOf(u) === g || (!gradeOf(u) && mineD.some(x => tried(P.get(u.id) || {}, x.d)))) && (!mapView.lop || u.lop === mapView.lop));
+      const drows = inG.map(u => { const p = P.get(u.id) || {}; return { u, cells: dcols.map(col => ({ pass: col.ds.filter(d => (p.done || {})[d.id]).length, did: col.ds.filter(d => tried(p, d)).length, all: col.ds.length })) }; });
+      const active = drows.filter(r => r.cells.some(c => c.did)).sort((a, b) => b.cells.reduce((s, c) => s + c.pass, 0) - a.cells.reduce((s, c) => s + c.pass, 0) || a.u.name.localeCompare(b.u.name, "vi"));
+      const idle = drows.filter(r => !r.cells.some(c => c.did)).map(r => r.u).sort((a, b) => a.name.localeCompare(b.name, "vi"));
       const short = c => c.id ? c.label.split(".")[0] : c.label, fm = v => num(Math.round(v * 10) / 10);
       const who = u => `<a href="#/gv/hs/${u.id}">${h(u.name)}</a>`;
       const notes = cols.map((col, i) => ({ c: col.c, weak: rows.filter(r => r.cells[i].v != null && r.cells[i].v < 5), none: rows.filter(r => !r.cells[i].n) }));
-      main.innerHTML = `<h1>Bản đồ năng lực lớp</h1><p class="mut">Điểm trung bình từng chương, tính từ bài tập và đề thi các em đã nộp.</p>
+      const drillPart = !dcols.length ? `<p class="card">Khối này chưa có chặng nào đang mở.</p>` : !drows.length ? `<p class="card">Chưa có học sinh nào trong khối này.</p>` : `<p class="mut">${active.length}/${drows.length} em đã vào chặng. Mỗi ô là số chặng đã qua trên tổng số chặng của chương.</p>
+${active.length ? `<div class="tw"><table class="heat"><tr><th>Họ tên</th>${dcols.map(x => `<th title="${h(x.c.label)}">${h(short(x.c))}</th>`).join("")}</tr>${active.map(r => `<tr><td>${who(r.u)}</td>${r.cells.map(c => `<td class="${!c.did ? "" : c.pass === c.all ? "ok" : c.pass ? "warn" : "no"}">${c.did ? c.pass + "/" + c.all : "–"}</td>`).join("")}</tr>`).join("")}</table></div>
+<p class="mut"><span class="tag ok">Qua hết</span> <span class="tag warn">Qua một phần</span> <span class="tag no">Đã thử, chưa qua</span> · – là chưa vào</p>` : ""}
+${idle.length ? `<details class="card"><summary><b>Chưa vào chặng nào: ${idle.length} em</b></summary><p>${idle.map(who).join(", ")}</p></details>` : ""}`;
+      main.innerHTML = `<h1>Bản đồ năng lực lớp</h1><p class="mut">Tiến độ chặng luyện và điểm bài tập, đề thi theo từng chương.</p>
 <div class="chtabs">${["10", "11", "12"].map(v => `<button type="button" data-g="${v}" class="${v === g ? "on" : ""}">Toán ${v}</button>`).join("")}</div>
 <label class="f">Chọn lớp<select id="lp"><option value="">Tất cả lớp ${g}</option>${lops.map(c => `<option ${c.name === mapView.lop ? "selected" : ""}>${h(c.name)}</option>`).join("")}</select></label>
-${!cols.length ? `<p class="card">Khối này chưa có bài tập hay đề thi nào đang mở.</p>` : !rows.length ? `<p class="card">Chưa có học sinh nào trong khối này.</p>` : `<div class="tw"><table class="heat"><tr><th>Họ tên</th>${cols.map(x => `<th title="${h(x.c.label)}">${h(short(x.c))}</th>`).join("")}</tr>${rows.map(r => `<tr><td>${who(r.u)}</td>${r.cells.map(c => `<td class="${c.v == null ? "" : LEVEL(c.v)[1]}">${c.v == null ? "–" : fm(c.v)}<small>${c.n}/${c.all} bài</small></td>`).join("")}</tr>`).join("")}</table></div>
+<h2>Chặng luyện</h2>${drillPart}
+<h2>Điểm bài tập và đề thi</h2>${!cols.length ? `<p class="card">Khối này chưa có bài tập hay đề thi nào đang mở.</p>` : !rows.length ? `<p class="card">Chưa có học sinh nào trong khối này.</p>` : `<div class="tw"><table class="heat"><tr><th>Họ tên</th>${cols.map(x => `<th title="${h(x.c.label)}">${h(short(x.c))}</th>`).join("")}</tr>${rows.map(r => `<tr><td>${who(r.u)}</td>${r.cells.map(c => `<td class="${c.v == null ? "" : LEVEL(c.v)[1]}">${c.v == null ? "–" : fm(c.v)}<small>${c.n}/${c.all} bài</small></td>`).join("")}</tr>`).join("")}</table></div>
 <p class="mut"><span class="tag ok">Từ 8</span> <span class="tag warn">5 đến dưới 8</span> <span class="tag no">Dưới 5</span> · – là chưa nộp</p>
 <h2>Nên kèm thêm</h2>${notes.map(n => `<div class="card"><b>${h(n.c.label)}</b><p>${n.weak.length ? `Dưới 5 điểm: ${n.weak.map(r => who(r.u)).join(", ")}` : "Chưa có em nào dưới 5 điểm."}</p>${n.none.length ? `<p class="mut">Chưa nộp bài nào: ${n.none.length}/${rows.length} em</p>` : ""}</div>`).join("")}`}`;
       on("[data-g]", "click", b => { mapView.g = b.dataset.g; draw(); });
