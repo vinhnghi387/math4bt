@@ -461,22 +461,26 @@ ${L.length >= 3 && val(L[2]) > 0 ? `<div class="podium">${[1, 0, 2].map(i => `<d
   }
   const DOT = { gk1: "giữa kì 1", ck1: "cuối kì 1", gk2: "giữa kì 2", ck2: "cuối kì 2" };
   const banner = (tua, mo, logo) => `<div class="phong">${logo ? OWL : ""}<div><h1>${tua}</h1><p>${mo}</p></div></div>`;
+  const nutDang = (dot, g) => A.user().teacher ? `<button type="button" data-dang-de="${dot}" data-g="${g || ""}">+ Đăng đề (LaTeX)</button>` : "";
+  const ganDang = () => main.querySelectorAll("[data-dang-de]").forEach(b => b.onclick = () => A.dangDe(b.dataset.dangDe, b.dataset.g));
   async function thiThu(dot, khoiXem) {
     const ten = DOT[dot];
     if (!["10", "11", "12"].includes(khoiXem)) {
       const [L, E] = await Promise.all([S.list("lessons", [["published", true]]), S.list("exams", [["published", true]])]);
       const so = g => E.filter(e => e.dot === dot && String(e.grade || (L.find(l => l.id === e.lessonId) || {}).grade || "") === g).length;
-      return main.innerHTML = `<p><a href="#/thi">← Phòng thi</a></p>${banner("Thi thử " + ten, "Em học lớp nào thì chọn lớp đó. Nộp bài là có điểm; lời giải xem khi thầy công bố.")}<h2>Chọn khối</h2><div class="khoi3">${["12", "11", "10"].map(g => `<a class="card dot plain" href="#/thi/${dot}/${g}"><b>Lớp ${g}</b><span class="mut">${so(g) ? so(g) + " đề " + ten : "Chưa có đề " + ten}</span></a>`).join("")}</div>`;
+      main.innerHTML = `<p><a href="#/thi">← Phòng thi</a></p>${banner("Thi thử " + ten, "Em học lớp nào thì chọn lớp đó. Nộp bài là có điểm; lời giải xem khi thầy công bố.")}<h2>Chọn khối</h2><div class="khoi3">${["12", "11", "10"].map(g => `<a class="card dot plain" href="#/thi/${dot}/${g}"><b>Lớp ${g}</b><span class="mut">${so(g) ? so(g) + " đề " + ten : "Chưa có đề " + ten}</span></a>`).join("")}</div>${A.user().teacher ? `<p class="row">${["12", "11", "10"].map(g => nutDang(dot, g).replace("Đăng đề (LaTeX)", "Đăng đề lớp " + g)).join("")}</p>` : ""}`;
+      return ganDang();
     }
     const { works: W } = await mine(khoiXem), a = W.filter(w => w.kind === "de" && w.e.dot === dot);
-    main.innerHTML = `<p><a href="#/thi/${dot}">← Chọn khối</a></p>${banner("Thi thử " + ten + " · Lớp " + khoiXem, a.length ? a.length + " đề. Chọn một đề để làm." : "Thầy chưa đăng đề cho đợt này, em quay lại sau nhé.")}<div class="works">${a.map(workCard).join("")}</div>`;
+    main.innerHTML = `<p><a href="#/thi/${dot}">← Chọn khối</a></p>${banner("Thi thử " + ten + " · Lớp " + khoiXem, a.length ? a.length + " đề. Chọn một đề để làm." : "Thầy chưa đăng đề cho đợt này, em quay lại sau nhé.")}<div class="works">${a.map(workCard).join("")}</div><p>${nutDang(dot, khoiXem)}</p>`;
+    ganDang();
   }
   async function works(kind, dot, khoiXem) {
     const de = kind !== "bt";
     if (de && DOT[dot]) return thiThu(dot, khoiXem);
     const ki = new Date().getMonth() < 7 ? 2 : 1; // tháng 1–7 là học kì 2
-    const dau = de ? `${banner("Phòng thi", "Bài kiểm tra thầy giao cho lớp em nằm ở đây.", true)}<div class="g2">${["gk", "ck"].map(x => `<div class="card dot"><h3>Thi thử ${DOT[x + ki]}</h3><p>Đề ${DOT[x + ki]} thầy đăng cho từng khối. Nộp bài là có điểm, lời giải xem khi thầy công bố.</p><a class="btn pri" href="#/thi/${x + ki}">Vào thi thử</a></div>`).join("")}</div>` : "";
-    if (de && A.user().teacher) return main.innerHTML = `<p><a href="#/gv/de">← Về trang soạn đề</a></p>${dau}<p class="card mut">Thầy đang xem như học sinh. Bên dưới, học sinh sẽ thấy các bài thầy giao cho khối của em.</p>`;
+    const dau = de ? `${banner("Phòng thi", "Bài kiểm tra thầy giao cho lớp em nằm ở đây.", true)}<div class="g2">${["gk", "ck"].map(x => `<div class="card dot"><h3>Thi thử ${DOT[x + ki]}</h3><p>Đề ${DOT[x + ki]} thầy đăng cho từng khối. Nộp bài là có điểm, lời giải xem khi thầy công bố.</p><div class="row"><a class="btn pri" href="#/thi/${x + ki}">Vào thi thử</a>${nutDang(x + ki)}</div></div>`).join("")}</div>` : "";
+    if (de && A.user().teacher) { main.innerHTML = `<p><a href="#/gv/de">← Về trang soạn đề</a></p>${dau}<p class="card mut">Thầy đang xem như học sinh. Bên dưới, học sinh sẽ thấy các bài thầy giao cho khối của em.</p>`; return ganDang(); }
     const { works: W } = await mine(), a = W.filter(w => w.kind === kind), done = a.filter(w => w.state === "done").length;
     const what = kind === "bt" ? "bài tập" : "đề thi";
     const msg = !a.length ? `Chưa có ${what} nào, em quay lại sau nhé.` : done === a.length ? "Tuyệt vời, em đã làm hết rồi!" : done ? `Cố lên, còn ${a.length - done} ${what} nữa thôi!` : `Em chưa làm ${what} nào. Bắt đầu thôi!`;
