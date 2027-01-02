@@ -33,8 +33,8 @@
 
   const ICON = { cal: "M4 6h16v15H4zM4 10h16M8 3v5M16 3v5", flag: "M5 21V4M5 4h12l-2 4 2 4H5", help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .8-1 1.7M12 17h.01", grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", users: "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M2 21v-1a6 6 0 0 1 14 0v1M17 4a4 4 0 0 1 0 7M22 21v-1a6 6 0 0 0-4-5.6", chart: "M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3", bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3 11v2h6v-2a6 6 0 0 0-3-11", home: "M3 11 12 4l9 7M5 10v10h14V10", path: "M6 19a2 2 0 1 0 0-.1M18 5a2 2 0 1 0 0-.1M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7", book: "M4 5a3 3 0 0 1 3-2h13v15H7a3 3 0 0 0-3 3zM4 21V5", cards: "M8 7h12v13H8zM4 16V4h11", task: "M9 4h6v3H9zM6 5H4v16h16V5h-2M8 12h8M8 16h5", exam: "M6 3h9l4 4v14H6zM9 13l2 2 4-4", dice: "M4 4h16v16H4zM8.5 8.5h.01M12 12h.01M15.5 15.5h.01", redo: "M4 12a8 8 0 1 0 3-6M4 4v5h5", cup: "M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 5M17 6h3a3 3 0 0 1-3 5M12 14v4M8 20h8", calc: "M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01" };
   const icon = n => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
-  const SIDE = [["#/", "Tổng quan", "home"], "Học tập", ["#/lotrinh", "Lộ trình của em", "flag"], ["#/chang", "Chặng luyện", "path"], ["#/dang", "Dạng toán", "chart"], ["#/nuoicu", "Nuôi cú", "cup"], ["#/vuotsong", "Cú vượt sông", "dice"], ["#/dautruong", "Đấu trường toán", "flag"], ["#/mau", "Bài mẫu", "book"], ["#/the", "Thẻ công thức", "cards"], "Bài của em", ["#/bt", "Bài tập", "task"], ["#/thi", "Đề thi", "exam"], ["#/luyenthi", "Luyện thi", "dice"], "Tiến bộ", ["#/nhiemvu", "Nhiệm vụ", "flag"], ["#/onlai", "Sổ tay lỗi sai", "redo"], ["#/xephang", "Xếp hạng", "cup"], ["#/maytinh", "Máy tính", "calc"]];
-  const GVSIDE = [["#/gv/tongquan", "Tổng quan", "grid"], "Quản lí lớp", ["#/gv/bando", "Bản đồ năng lực", "flag"], ["#/gv/hocsinh", "Học sinh", "users"], ["#/gv/thongke", "Thống kê", "chart"], ["#/xephang", "Xếp hạng", "cup"], "Nội dung", ["#/gv/baihoc", "Bài học", "book"], ["#/gv/chang", "Chặng", "path"], ["#/gv/the", "Thẻ công thức", "cards"], ["#/gv/mau", "Bài mẫu", "bulb"], "Giao bài", ["#/gv/bt", "Bài tập", "task"], ["#/gv/de", "Đề thi", "exam"], "Khác", ["#/gv/trangchu", "Trang chủ", "home"], ["#/maytinh", "Máy tính", "calc"]];
+  const SIDE = [["#/", "Tổng quan", "home"], "Học tập", ["#/lotrinh", "Lộ trình của em", "flag"], ["#/chang", "Chặng luyện", "path"], ["#/nuoicu", "Nuôi cú", "cup"], ["#/vuotsong", "Cú vượt sông", "dice"], ["#/dautruong", "Đấu trường toán", "flag"], ["#/mau", "Bài mẫu", "book"], ["#/the", "Thẻ công thức", "cards"], "Bài của em", ["#/bt", "Bài tập", "task"], ["#/thi", "Đề thi", "exam"], ["#/luyenthi", "Luyện thi", "dice"], "Tiến bộ", ["#/nhiemvu", "Nhiệm vụ", "flag"], ["#/onlai", "Sổ tay lỗi sai", "redo"], ["#/xephang", "Xếp hạng", "cup"], ["#/maytinh", "Máy tính", "calc"]];
+  const GVSIDE = [["#/gv/tongquan", "Tổng quan", "grid"], "Quản lí lớp", ["#/gv/bando", "Bản đồ năng lực", "flag"], ["#/gv/hocsinh", "Học sinh", "users"], ["#/gv/thongke", "Thống kê", "chart"], ["#/xephang", "Xếp hạng", "cup"], "Nội dung", ["#/gv/baihoc", "Bài học", "book"], ["#/gv/chang", "Chặng", "path"], ["#/dautruong", "Đấu trường", "flag"], ["#/gv/the", "Thẻ công thức", "cards"], ["#/gv/mau", "Bài mẫu", "bulb"], "Giao bài", ["#/gv/bt", "Bài tập", "task"], ["#/gv/de", "Đề thi", "exam"], "Khác", ["#/gv/trangchu", "Trang chủ", "home"], ["#/maytinh", "Máy tính", "calc"]];
   function shell() {
     const L = !user ? [["#/", "Trang chủ"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"], ["#/mau", "Bài mẫu"]] : user.teacher ? [["#/gv/tongquan", "Tổng quan"], ["#/gv/hocsinh", "Học sinh"], ["#/gv/thongke", "Thống kê"], ["#/gv/baihoc", "Bài học"], ["#/gv/de", "Đề thi"], ["#/gv/bt", "Bài tập"], ["#/gv/chang", "Chặng"], ["#/gv/the", "Thẻ"], ["#/gv/mau", "Bài mẫu"], ["#/xephang", "Xếp hạng"], ["#/gv/trangchu", "Trang chủ"]] : stu() ? [["#/", "Khóa học"], ["#/chang", "Chặng luyện"], ["#/the", "Thẻ công thức"], ["#/mau", "Bài mẫu"], ["#/luyenthi", "Luyện thi"], ["#/thi", "Đề thi"], ["#/bt", "Bài tập"], ["#/onlai", "Sổ tay lỗi sai"], ["#/xephang", "Xếp hạng"]] : [];
     L.push(["#/maytinh", "Máy tính"]);
@@ -80,17 +80,23 @@
     return Object.entries(g).map(([k, a]) => `<h2>${h(k)}</h2><div class="lessons">${a.map(l => lessonCard(l, href)).join("")}</div>`).join("");
   }
   // Một chương: đủ tên bài theo sách, dưới mỗi tên là bài đã soạn (nếu có)
-  function slots(c, list, href, empty) {
+  function slots(c, list, href, empty, below) {
     const rows = c.bai.map(b => { const has = list.filter(l => window.CHUONG.slot(l, c) === b.n), name = `Bài ${b.n}. ${b.title}`;
-      return `<div class="slot${has.length ? "" : " none"}" data-t="${h(name.toLowerCase())}"><div class="row sp"><span class="sname">${h(name)}</span>${has.length ? "" : empty(b, name)}</div>${has.length ? `<div class="lessons">${has.map(l => lessonCard(l, href)).join("")}</div>` : ""}</div>`; }).join("");
+      return `<div class="slot${has.length ? "" : " none"}" data-t="${h(name.toLowerCase())}"><div class="row sp"><span class="sname">${h(name)}</span>${has.length ? "" : empty(b, name)}</div>${has.length ? `<div class="lessons">${has.map(l => lessonCard(l, href)).join("")}</div>` : ""}${below && has.length ? below(has) : ""}</div>`; }).join("");
     const other = list.filter(l => !window.CHUONG.slot(l, c));
     return rows + (other.length ? `<div class="slot"><div class="row sp"><span class="sname">Bài khác trong chương</span></div><div class="lessons">${other.map(l => lessonCard(l, href)).join("")}</div></div>` : "");
   }
-  function outline(ls, g) {
+  // Các dạng toán nằm ngay dưới tên bài trong sách
+  function dangDuoi(has, D, gv) {
+    return has.map(l => { const a = D.filter(d => d.lessonId === l.id).sort((x, y) => (x.order || 0) - (y.order || 0));
+      if (!a.length && !gv) return "";
+      return `<div class="dangs">${has.length > 1 ? `<small class="mut">${h(l.title)}</small>` : ""}${a.map((d, i) => `<a href="${gv ? "#/gv/chang/" + h(d.id) : "#/bai/" + h(l.id) + "/2"}"><b>Dạng ${i + 1}.</b> <span>${h(d.title.replace(/^Dạng\s*\d*\s*[.:]\s*/i, ""))}</span><small class="mut">${(d.questions || []).length} câu${d.published ? "" : " · đang ẩn"}</small></a>`).join("")}${gv ? `<button type="button" data-them="${h(l.id)}">+ Thêm dạng</button>` : ""}</div>`; }).join("");
+  }
+  function outline(ls, g, D) {
     const chs = window.CHUONG.of(g); if (!chs.length) return lessonList(ls, "#/bai/");
     const loose = ls.filter(l => !chapterOf(l));
     return chs.map(c => { const mine = ls.filter(l => chapterOf(l) === c.id).sort(byBook); if (!mine.length && !c.bai.length) return "";
-      return `<details class="ch${mine.length ? "" : " empty0"}" ${mine.length ? "open" : ""}><summary><b>${h(c.label)}</b><span class="tag ${mine.length ? "ok" : ""}">${mine.length ? mine.length + " bài đã có" : "Sắp có"}</span></summary>${slots(c, mine, "#/bai/", () => `<span class="tag">Chưa có</span>`)}</details>`; }).join("")
+      return `<details class="ch${mine.length ? "" : " empty0"}" ${mine.length ? "open" : ""}><summary><b>${h(c.label)}</b><span class="tag ${mine.length ? "ok" : ""}">${mine.length ? mine.length + " bài đã có" : "Sắp có"}</span></summary>${slots(c, mine, "#/bai/", () => `<span class="tag">Chưa có</span>`, has => dangDuoi(has, D || [], false))}</details>`; }).join("")
       + (loose.length ? `<h2>Bài khác</h2><div class="lessons">${loose.map(l => lessonCard(l, "#/bai/")).join("")}</div>` : "");
   }
   async function home() {
@@ -99,7 +105,8 @@
     }
     if (user.teacher) return go("#/gv/tongquan");
     const L = (await S.list("lessons", [["published", true]])).filter(l => String(l.grade) === khoi());
-    await X.overview(outline(L, khoi()));
+    const D = await S.list("drills", [["published", true]]).catch(() => []);
+    await X.overview(outline(L, khoi(), D));
   }
   async function register() {
     const made = (await classes().catch(() => [])).map(c => c.name);
@@ -120,15 +127,14 @@
   async function lesson(id, step) {
     const l = await S.get("lessons", id); if (!l) return main.innerHTML = "<p>Không tìm thấy bài.</p>";
     const ex = stu() ? (await S.list("exams", [["published", true]])).filter(e => e.lessonId === id) : user && user.teacher ? (await S.list("exams")).filter(e => e.lessonId === id) : [];
-    const N = ["Lí thuyết", "Xem video", "Bài tập", "Chặng luyện"];
+    const N = ["Lí thuyết", "Xem video", "Bài tập tự luyện"];
     const v = ytId(l.video), pdf = safeUrl(l.pdf), dp = driveP(l.pdf);
     const body = [
       () => `<div class="card lt-page">${window.LiThuyet.html(l.theoryFig || l.theory) || "Chưa có lí thuyết."}</div>${pdf ? `<p><a class="btn" href="${h(pdf)}" target="_blank" rel="noopener">Mở tài liệu PDF</a></p>${dp ? `<iframe class="pdf" src="${dp}" title="Tài liệu"></iframe>` : ""}` : ""}`,
       () => { const video = v ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${v}" title="${h(l.title)}" allowfullscreen></iframe></div>` : `<p class="mut">Bài này chưa có video.</p>`;
         // có cả video và tài liệu Drive thì đặt cạnh nhau để vừa xem vừa dò
         return v && dp ? `<div class="side"><div>${video}</div><iframe class="pdf" src="${dp}" title="Tài liệu của bài"></iframe></div>` : video + (pdf ? `<p><a class="btn" href="${h(pdf)}" target="_blank" rel="noopener">Mở tài liệu PDF</a></p>` : ""); },
-      () => !user ? `<p>Em đăng nhập để làm bài và được chấm điểm.</p>${loginBtns()}` : examCards(ex) + (user.teacher ? `<p><a class="btn pri" href="#/gv/de/moibt" data-giao>+ Thêm bài tập cho bài này</a></p>` : ""),
-      () => `<div id="cg"><p>Đang tải…</p></div>`
+      () => `<div id="dg"><p>Đang tải…</p></div>${!user ? `<p>Em đăng nhập để làm bài và được chấm điểm.</p>${loginBtns()}` : ex.length ? `<h2 class="sec">Bài tập nộp cho ${h(C.goiLa)}</h2>${examCards(ex)}` : ""}${user && user.teacher ? `<p class="row"><a class="btn pri" href="#/gv/baihoc/${h(id)}">+ Thêm dạng toán</a><a class="btn" href="#/gv/de/moibt" data-giao>+ Thêm bài tập nộp</a></p>` : ""}<p class="mut">Làm xong bài thì qua <a href="${user && user.teacher ? "#/gv/chang" : "#/chang"}">chặng luyện</a> để nuôi cú.</p>`
     ];
     // Các bài cùng chương, và những bài em đã đánh dấu học xong
     let near = [], got = {};
@@ -138,28 +144,27 @@
     } catch (e) {}
     const chapterList = () => near.length < 2 ? "" : `<details class="card chlist"${innerWidth > 640 ? " open" : ""}><summary><b>Bài trong chương</b>${stu() ? ` <span class="mut">${near.filter(x => got[x.id]).length}/${near.length} đã xong</span>` : ""}</summary>${near.map(x => `<a href="#/bai/${x.id}" class="${x.id === id ? "on" : ""}"><span>${h(x.title)}</span>${got[x.id] ? `<span class="tag ok">Xong</span>` : ""}</a>`).join("")}</details>`;
     const draw = async i => {
-      main.innerHTML = `<p><a href="#/">Tất cả bài học</a></p><h1>${h(l.title)}</h1><div class="steps">${N.map((n, j) => `<button data-s="${j}" class="${i === j ? "on" : ""}">${j + 1}. ${n}</button>`).join("")}</div>${body[i]()}${i < 3 ? `<p class="next"><button class="pri" data-s="${i + 1}">Tiếp theo: ${N[i + 1]} →</button></p>` : ""}${i === 3 && stu() ? `<p class="next"><button id="les" class="${got[id] ? "" : "pri"}">${got[id] ? "✓ Đã học xong (bấm để bỏ)" : "✓ Đánh dấu đã học xong bài này"}</button></p>` : ""}${chapterList()}`;
+      main.innerHTML = `<p><a href="#/">Tất cả bài học</a></p><h1>${h(l.title)}</h1><div class="steps">${N.map((n, j) => `<button data-s="${j}" class="${i === j ? "on" : ""}">${j + 1}. ${n}</button>`).join("")}</div>${body[i]()}${i < 2 ? `<p class="next"><button class="pri" data-s="${i + 1}">Tiếp theo: ${N[i + 1]} →</button></p>` : ""}${i === 2 && stu() ? `<p class="next"><button id="les" class="${got[id] ? "" : "pri"}">${got[id] ? "✓ Đã học xong (bấm để bỏ)" : "✓ Đánh dấu đã học xong bài này"}</button></p>` : ""}${chapterList()}`;
       on("[data-s]", "click", b => draw(+b.dataset.s)); bindLogin();
-      on("#les", "click", async b => { b.disabled = true; const now = !got[id]; try { await X.markLesson(id, now); got[id] = now; if (now) toast("Đã ghi: em học xong bài này."); } catch (e) { toast("Chưa lưu được, em kiểm tra mạng nhé."); } await draw(3); });
+      on("#les", "click", async b => { b.disabled = true; const now = !got[id]; try { await X.markLesson(id, now); got[id] = now; if (now) toast("Đã ghi: em học xong bài này."); } catch (e) { toast("Chưa lưu được, em kiểm tra mạng nhé."); } await draw(2); });
       on("[data-den]", "click", b => { const t = main.querySelector("#" + b.dataset.den); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); });
       on("[data-giao]", "click", () => { preset = giaoCho(l, id); });
-      if (i === 3) await changCuaBai(main.querySelector("#cg"), l);
+      if (i === 2) await dangCuaBai(main.querySelector("#dg"), id);
     };
     // chưa chỉ định bước thì mở bước đầu tiên có nội dung
-    await draw(step != null ? +step : (l.theory || l.theoryFig || pdf) || !v ? 0 : 1);
+    await draw(step != null && N[+step] ? +step : (l.theory || l.theoryFig || pdf) || !v ? 0 : 1);
   }
-  // Chặng luyện của bài: ưu tiên chặng cùng tên bài hoặc tên chương, chưa có thì các chặng cùng khối
-  async function changCuaBai(box, l) {
-    let D = [];
-    try { D = (await S.list("drills", user && user.teacher ? [] : stu() ? [["published", true]] : [["published", true], ["public", true]])).filter(d => String(d.grade || "12") === String(l.grade)).sort((a, b) => (a.order || 0) - (b.order || 0)); } catch (e) {}
-    const k = s => String(s || "").normalize("NFC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const c = window.CHUONG.of(String(l.grade)).find(x => x.id === chapterOf(l)), item = c && c.bai.find(b => b.n === window.CHUONG.slot(l, c));
-    const names = [item && item.title, l.title, c && c.title].map(k).filter(x => x.length > 3);
-    const hit = D.filter(d => [d.topic, d.section, d.title].map(k).some(t => t.length > 3 && names.some(n => t.includes(n) || n.includes(t))));
-    const list = (hit.length ? hit : D).slice(0, 8);
+  // Các dạng toán của bài: mỗi dạng một ô tròn, có video riêng (nếu có) và bài tập thực hành
+  async function dsDang(id) {
+    const where = user && user.teacher ? [["lessonId", id]] : stu() ? [["lessonId", id], ["published", true]] : [["lessonId", id], ["published", true], ["public", true]];
+    try { return (await S.list("drills", where)).sort((a, b) => (a.order || 0) - (b.order || 0)); } catch (e) { return []; }
+  }
+  async function dangCuaBai(box, id) {
+    const D = await dsDang(id), P = (stu() && await S.get("progress", user.uid)) || {}, done = P.done || {}, wrong = P.wrong || {};
     if (!box || !box.isConnected) return;
-    box.innerHTML = `<div class="card nuoi"><b>🦉 Làm chặng luyện để nuôi cú lớn</b><p class="mut">Mỗi XP kiếm ở chặng luyện được 1 vàng để nuôi cú.</p><div class="row">${stu() ? `<a class="btn" href="#/nuoicu">Xem cú của em</a>` : ""}<a class="btn" href="${user && user.teacher ? "#/gv/chang" : "#/chang"}">Tất cả chặng</a></div></div>
-${list.length ? `${hit.length ? "" : `<p class="mut">Chưa có chặng riêng cho bài này, dưới đây là chặng của Toán ${h(l.grade)}.</p>`}${list.map(d => `<div class="card row sp"><div><h3>${h(d.title)}</h3><span class="mut">${h([d.topic, d.section].filter(Boolean).join(" · "))}${d.questions ? " · " + d.questions.length + " câu" : ""}</span></div><a class="btn pri" href="#/chang/${h(d.id)}">Luyện</a></div>`).join("")}` : `<p class="mut">Toán ${h(l.grade)} chưa có chặng nào.</p>`}`;
+    box.innerHTML = D.length ? `<ol class="dang-ds">${D.map((d, i) => { const n = (d.questions || []).length, v = ytId(d.video), p = wrong[d.id] && n ? Math.round((n - wrong[d.id].length) / n * 100) : null;
+      return `<li class="card${done[d.id] ? " done" : ""}"><div class="row sp"><i aria-hidden="true">${done[d.id] ? "★" : i + 1}</i><div class="ten"><b>Dạng ${i + 1}. ${h(d.title.replace(/^Dạng\s*\d*\s*[.:]\s*/i, ""))}</b><small class="mut">${n} câu${p === null ? "" : " · đúng " + p + "%"}${d.published ? "" : " · đang ẩn"}</small></div><div class="row">${v ? `<button type="button" data-xem="${v}">▶ Video</button>` : ""}<a class="btn pri" href="#/chang/${h(d.id)}">Luyện</a></div></div></li>`; }).join("")}</ol>` : `<p class="card mut">Bài này chưa có dạng toán nào.</p>`;
+    box.querySelectorAll("[data-xem]").forEach(b => b.onclick = () => { const li = b.closest("li"), cu = li.querySelector(".vid"); if (cu) return cu.remove(); li.insertAdjacentHTML("beforeend", `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.xem}" title="Video của dạng" allowfullscreen></iframe></div>`); });
   }
   const giaoCho = (l, id) => ({ kind: "bt", lessonId: id, grade: String(l.grade), chapter: chapterOf(l) || "", title: "Bài tập: " + l.title });
   function examCards(a) {
@@ -466,8 +471,12 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
       if (id !== "moi") {
         const mine = (await S.list("exams")).filter(e => e.lessonId === id);
         main.querySelector("form").insertAdjacentHTML("afterend", `<div class="card" id="btbai"><h3>Bài tập của bài này</h3>${mine.length ? mine.map(e => `<div class="row sp"><span>${h(e.title)} <span class="mut">${e.count} câu${e.published ? "" : " · đang ẩn"}</span></span><a class="btn" href="#/gv/de/${e.id}">Sửa</a></div>`).join("") : `<p class="mut">Chưa có bài tập. Bấm nút dưới, dán đề TeX rồi lưu, học sinh sẽ thấy ở bước “Bài tập”.</p>`}<p><a class="btn pri" href="#/gv/de/moibt" data-giao>+ Thêm bài tập cho bài này</a></p></div>`);
+        const D = await dsDang(id), co = D.map(d => d.title.trim().toLowerCase());
+        const goiY = window.LiThuyet.parts(l.theory).filter(p => p.k === "dang").map(p => p.head.replace(/^Dạng(\s+(toán\s*)?\d+)?\s*[.:]\s*/i, "").trim()).filter(t => t && !co.includes(t.toLowerCase()));
+        main.querySelector("form").insertAdjacentHTML("afterend", `<div class="card" id="dgbai"><h3>Dạng toán của bài này</h3>${D.length ? D.map((d, i) => `<div class="row sp"><span>Dạng ${i + 1}. ${h(d.title)} <span class="mut">${(d.questions || []).length} câu${d.video ? " · có video" : ""}${d.published ? "" : " · đang ẩn"}</span></span><a class="btn" href="#/gv/chang/${d.id}">Sửa</a></div>`).join("") : `<p class="mut">Chưa có dạng nào. Mỗi dạng gồm tên, link video và đề TeX.</p>`}<p class="row">${goiY.map(t => `<button type="button" data-dang="${h(t)}">+ ${h(t)}</button>`).join("")}<button type="button" class="pri" data-dang="">+ Thêm dạng</button></p></div>`);
+        on("[data-dang]", "click", b => { X.presetDang({ lessonId: id, grade: String(l.grade), title: b.dataset.dang, topic: l.title, section: "Dạng toán", order: D.length + 1, public: !!l.public }); go("#/gv/chang/moi"); });
         on("[data-giao]", "click", () => { preset = giaoCho(l, id); });
-      } else main.querySelector("form").insertAdjacentHTML("afterend", `<p class="mut">Lưu bài xong, mở lại bài là có nút thêm bài tập.</p>`);
+      } else main.querySelector("form").insertAdjacentHTML("afterend", `<p class="mut">Lưu bài xong, mở lại bài là có nút thêm dạng toán và bài tập.</p>`);
       on("form", "submit", async (_, e) => { e.preventDefault(); const errs = [], fig = /tikzpicture/.test(f.theory.value) ? await window.TikZ.text(f.theory.value, errs, "Lí thuyết") : ""; if (errs.length) return toast(errs[0]); await S.set("lessons", id === "moi" ? null : id, { theoryFig: fig, grade: f.grade.value, order: +f.order.value || 0, chapter: f.chapter.value.trim(), bai: +f.bai.value || 0, title: f.title.value.trim(), video: f.video.value.trim(), pdf: f.pdf.value.trim(), theory: f.theory.value, published: f.published.checked, public: f.public.checked }); toast("Đã lưu."); if (bhView.g !== f.grade.value) bhView.open = null; bhView.g = f.grade.value; if (bhView.open) bhView.open.add(window.CHUONG.find(f.grade.value, "", f.chapter.value) || "none"); go("#/gv/baihoc"); });
       return delBtn("#del", async () => { await S.del("lessons", id); go("#/gv/baihoc"); });
     }
@@ -475,12 +484,13 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
     const grades = ["10", "11", "12", ...new Set(a.map(l => String(l.grade)).filter(g => !["10", "11", "12"].includes(g)))];
     if (!grades.includes(bhView.g)) bhView.g = ["12", "11", "10"].find(g => a.some(l => String(l.grade) === g)) || "12";
     const g = bhView.g, mine = a.filter(l => String(l.grade) === g), chs = C2.of(g);
+    const DG = (await S.list("drills").catch(() => [])).filter(d => d.lessonId);
     const loose = chs.length ? mine.filter(l => !chapterOf(l)) : mine;
     // Lần đầu vào khối: mở sẵn các chương đang có bài
     if (!bhView.open) bhView.open = new Set([...chs.map(c => c.id), ...mine.map(l => chapterOf(l) || "none")]);
     const box = (key, label, list, add, cls, c) => {
       const book = c && c.bai.length, done = book ? c.bai.filter(b => list.some(l => C2.slot(l, c) === b.n)).length : 0;
-      const inner = book ? slots(c, list, "#/gv/baihoc/", b => `<a class="btn" href="#/gv/baihoc/moi" data-add="${h(c.title)}" data-bai="${b.n}">+ Soạn bài này</a>`) : list.length ? `<div class="lessons">${list.map(l => lessonCard(l, "#/gv/baihoc/")).join("")}</div>` : "";
+      const inner = book ? slots(c, list, "#/gv/baihoc/", b => `<a class="btn" href="#/gv/baihoc/moi" data-add="${h(c.title)}" data-bai="${b.n}">+ Soạn bài này</a>`, has => dangDuoi(has, DG, true)) : list.length ? `<div class="lessons">${list.map(l => lessonCard(l, "#/gv/baihoc/")).join("")}</div>` : "";
       return `<details class="ch ${cls}${list.length ? "" : " empty0"}" data-ch="${key}" ${bhView.open.has(key) ? "open" : ""}><summary><b>${h(label)}</b><span class="tag ${cls ? "warn" : list.length ? "ok" : ""}">${book ? `đã soạn ${done}/${c.bai.length} bài` : list.length + " bài"}</span></summary>${inner}${add}</details>`;
     };
     main.innerHTML = `<div class="row sp"><h1>Bài học</h1><a class="btn pri" href="#/gv/baihoc/moi">+ Thêm bài học</a></div>
@@ -497,6 +507,7 @@ ${chs.map(c => box(c.id, c.label, mine.filter(l => chapterOf(l) === c.id), `<p><
     });
     on("[data-g]", "click", b => { bhView.g = b.dataset.g; bhView.open = null; return gvLessons(); });
     on("details.ch summary", "click", s => { const d = s.parentNode; setTimeout(() => d.open ? bhView.open.add(d.dataset.ch) : bhView.open.delete(d.dataset.ch)); });
+    on("[data-them]", "click", b => { const l = a.find(x => x.id === b.dataset.them); X.presetDang({ lessonId: l.id, grade: String(l.grade), title: "", topic: l.title, section: "Dạng toán", order: DG.filter(d => d.lessonId === l.id).length + 1, public: !!l.public, ve: "#/gv/baihoc" }); go("#/gv/chang/moi"); });
     on("[data-add]", "click", b => { const n = +b.dataset.bai || 0, c = C2.of(bhView.g).find(x => x.title === b.dataset.add), item = c && c.bai.find(x => x.n === n); bhPreset = Object.assign({ grade: bhView.g, chapter: b.dataset.add }, item ? { bai: n, title: item.title, order: n } : {}); });
   }
   // Trang thêm/sửa/xem/kết quả dùng chung địa chỉ, nên tự tô đúng mục Đề thi hoặc Bài tập trên menu
@@ -624,7 +635,7 @@ ${chs.map(c => box(c.id, c.label, I.filter(x => x.g === g && x.c === c.id), (c.b
       if (a === "the" && !user) return await X.cards(b);
       if (a === "mau" && !user) return await X.sample(b);
       if (user && !user.teacher && !prof) return await register();
-      if (a === "bai") return await lesson(b);
+      if (a === "bai") return await lesson(b, c);
       if (user && !user.teacher && !stu()) return await waiting();
       if (!user) return await home();
       if (stu() && !khoi() && ["", "lotrinh", "nhiemvu", "chang", "bt", "thi", "onlai", "dang", "vuotsong", "dautruong", "xephang", "luyenthi"].includes(a || "") && !b) return chooseGrade();
