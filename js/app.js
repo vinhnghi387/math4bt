@@ -80,9 +80,9 @@
     return Object.entries(g).map(([k, a]) => `<h2>${h(k)}</h2><div class="lessons">${a.map(l => lessonCard(l, href)).join("")}</div>`).join("");
   }
   // Một chương: đủ tên bài theo sách, dưới mỗi tên là bài đã soạn (nếu có)
-  function slots(c, list, href, empty, below) {
+  function slots(c, list, href, empty, below, under) {
     const rows = c.bai.map(b => { const has = list.filter(l => window.CHUONG.slot(l, c) === b.n), name = `Bài ${b.n}. ${b.title}`;
-      return `<div class="slot${has.length ? "" : " none"}" data-t="${h(name.toLowerCase())}"><div class="row sp"><span class="sname">${h(name)}</span>${has.length ? "" : empty(b, name)}</div>${has.length ? `<div class="lessons">${has.map(l => lessonCard(l, href)).join("")}</div>` : ""}${below && has.length ? below(has) : ""}</div>`; }).join("");
+      return `<div class="slot${has.length ? "" : " none"}" data-t="${h(name.toLowerCase())}"><div class="row sp"><span class="sname">${h(name)}</span>${has.length ? "" : empty(b, name)}</div>${has.length ? `<div class="lessons">${has.map(l => lessonCard(l, href)).join("")}</div>` : ""}${below && has.length ? below(has) : ""}${under && !has.length ? under(b) : ""}</div>`; }).join("");
     const other = list.filter(l => !window.CHUONG.slot(l, c));
     return rows + (other.length ? `<div class="slot"><div class="row sp"><span class="sname">Bài khác trong chương</span></div><div class="lessons">${other.map(l => lessonCard(l, href)).join("")}</div></div>` : "");
   }
@@ -490,7 +490,7 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
     if (!bhView.open) bhView.open = new Set([...chs.map(c => c.id), ...mine.map(l => chapterOf(l) || "none")]);
     const box = (key, label, list, add, cls, c) => {
       const book = c && c.bai.length, done = book ? c.bai.filter(b => list.some(l => C2.slot(l, c) === b.n)).length : 0;
-      const inner = book ? slots(c, list, "#/gv/baihoc/", b => `<a class="btn" href="#/gv/baihoc/moi" data-add="${h(c.title)}" data-bai="${b.n}">+ Soạn bài này</a>`, has => dangDuoi(has, DG, true)) : list.length ? `<div class="lessons">${list.map(l => lessonCard(l, "#/gv/baihoc/")).join("")}</div>` : "";
+      const inner = book ? slots(c, list, "#/gv/baihoc/", b => `<a class="btn" href="#/gv/baihoc/moi" data-add="${h(c.title)}" data-bai="${b.n}">+ Soạn bài này</a>`, has => dangDuoi(has, DG, true), b => `<div class="dangs"><button type="button" data-thembai="${b.n}" data-chuong="${h(c.title)}">+ Thêm dạng</button></div>`) : list.length ? `<div class="lessons">${list.map(l => lessonCard(l, "#/gv/baihoc/")).join("")}</div>` : "";
       return `<details class="ch ${cls}${list.length ? "" : " empty0"}" data-ch="${key}" ${bhView.open.has(key) ? "open" : ""}><summary><b>${h(label)}</b><span class="tag ${cls ? "warn" : list.length ? "ok" : ""}">${book ? `đã soạn ${done}/${c.bai.length} bài` : list.length + " bài"}</span></summary>${inner}${add}</details>`;
     };
     main.innerHTML = `<div class="row sp"><h1>Bài học</h1><a class="btn pri" href="#/gv/baihoc/moi">+ Thêm bài học</a></div>
@@ -508,6 +508,13 @@ ${chs.map(c => box(c.id, c.label, mine.filter(l => chapterOf(l) === c.id), `<p><
     on("[data-g]", "click", b => { bhView.g = b.dataset.g; bhView.open = null; return gvLessons(); });
     on("details.ch summary", "click", s => { const d = s.parentNode; setTimeout(() => d.open ? bhView.open.add(d.dataset.ch) : bhView.open.delete(d.dataset.ch)); });
     on("[data-them]", "click", b => { const l = a.find(x => x.id === b.dataset.them); X.presetDang({ lessonId: l.id, grade: String(l.grade), title: "", topic: l.title, section: "Dạng toán", order: DG.filter(d => d.lessonId === l.id).length + 1, public: !!l.public, ve: "#/gv/baihoc" }); go("#/gv/chang/moi"); });
+    // Bài chưa soạn: mã bài tạo sẵn, nhưng chỉ ghi bài vào dữ liệu khi thầy bấm Lưu dạng
+    on("[data-thembai]", "click", b => {
+      const n = +b.dataset.thembai, c = C2.of(g).find(x => x.title === b.dataset.chuong), item = c.bai.find(x => x.n === n), lid = `bai${g}-${n}-${Date.now().toString(36)}`;
+      X.presetDang({ lessonId: lid, grade: g, title: "", topic: item.title, section: "Dạng toán", order: 1, public: false, ve: "#/gv/baihoc",
+        baiMoi: { grade: g, chapter: c.title, bai: n, order: n, title: item.title, video: "", pdf: "", theory: "", theoryFig: "", public: false } });
+      go("#/gv/chang/moi");
+    });
     on("[data-add]", "click", b => { const n = +b.dataset.bai || 0, c = C2.of(bhView.g).find(x => x.title === b.dataset.add), item = c && c.bai.find(x => x.n === n); bhPreset = Object.assign({ grade: bhView.g, chapter: b.dataset.add }, item ? { bai: n, title: item.title, order: n } : {}); });
   }
   // Trang thêm/sửa/xem/kết quả dùng chung địa chỉ, nên tự tô đúng mục Đề thi hoặc Bài tập trên menu
