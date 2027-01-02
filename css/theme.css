@@ -175,6 +175,10 @@ label[hidden]{display:none!important}
 .dangs{display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:10px;padding-left:14px;border-left:3px solid var(--line)}
 .dangs a{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;align-self:stretch;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:inherit;text-decoration:none;font-weight:400}
 .dangs a:hover{border-color:var(--brand)}
+.dang1{align-self:stretch;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px}
+.dangs .dang1 a{border:0;padding:4px 6px}
+.dang1 .hai{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:6px}
+.dang1 .o{border-style:dashed}.dang1 .o.co{border-style:solid;border-color:#15803d;background:#f1fbf3;color:#14632f}
 
 /* Cú trang trí trên đường chặng: nằm ở cột trống, đối diện khung tên ô */
 .road li .cu{grid-column:3;grid-row:1;justify-self:center;width:clamp(62px,16vw,104px);text-decoration:none;pointer-events:none;transform:translateX(calc(-1 * var(--x)))}

@@ -69,8 +69,8 @@
     return (+a.grade || 0) - (+b.grade || 0) || at(a) - at(b) || String(a.chapter).localeCompare(String(b.chapter), "vi") || (a.order || 0) - (b.order || 0) || String(a.title).localeCompare(String(b.title), "vi", { numeric: true });
   };
   function lessonCard(l, href) {
-    const gv = href.startsWith("#/gv/"), v = ytId(l.video), has = [v && "▶ Video", (l.theory || l.theoryFig) && "📖 Lí thuyết", l.pdf && "📄 PDF"].filter(Boolean);
-    const miss = [!v && "video", !(l.theory || l.theoryFig) && "lí thuyết"].filter(Boolean);
+    const gv = href.startsWith("#/gv/"), v = ytId(l.video), has = [(v || l.coVideoDang) && "▶ Video", (l.theory || l.theoryFig) && "📖 Lí thuyết", l.pdf && "📄 PDF"].filter(Boolean);
+    miss = [!v && !(l.coVideoDang) && "video", !(l.theory || l.theoryFig) && "lí thuyết"].filter(Boolean);
     return `<a class="card lesson" href="${href}${l.id}" data-t="${h(String(l.title).toLowerCase())}"><span class="thumb">${v ? `<img src="https://i.ytimg.com/vi/${v}/mqdefault.jpg" alt="" loading="lazy" onerror="this.outerHTML='<i>∑</i>'">` : "<i>∑</i>"}</span><span class="info"><b>${h(l.title)}</b><span>${has.map(x => `<span class="tag">${x}</span>`).join(" ")}</span>${gv ? `<small class="mut">${l.published ? "Đang hiện cho học sinh" : "Bản nháp"}${miss.length ? " · còn thiếu " + miss.join(", ") : ""}</small>` : ""}</span></a>`;
   }
   function lessonList(ls, href) {
@@ -90,7 +90,11 @@
   function dangDuoi(has, D, gv) {
     return has.map(l => { const a = D.filter(d => d.lessonId === l.id).sort((x, y) => (x.order || 0) - (y.order || 0));
       if (!a.length && !gv) return "";
-      return `<div class="dangs">${has.length > 1 ? `<small class="mut">${h(l.title)}</small>` : ""}${a.map((d, i) => `<a href="${gv ? "#/gv/chang/" + h(d.id) : "#/bai/" + h(l.id) + "/2"}"><b>Dạng ${i + 1}.</b> <span>${h(d.title.replace(/^Dạng\s*\d*\s*[.:]\s*/i, ""))}</span><small class="mut">${(d.questions || []).length} câu${d.published ? "" : " · đang ẩn"}</small></a>`).join("")}${gv ? `<button type="button" data-them="${h(l.id)}">+ Thêm dạng</button>` : ""}</div>`; }).join("");
+      const row = (d, i) => { const n = (d.questions || []).length, v = !!vidSrc(d.video), ten = `<b>Dạng ${i + 1}.</b> <span>${h(tenDang(d))}</span>`;
+        if (!gv) return `<a href="#/bai/${h(l.id)}/2">${ten}<small class="mut">${[v && "▶ Video", n && n + " câu tự luyện"].filter(Boolean).join(" · ") || "Đang soạn"}</small></a>`;
+        const o = (f, co, coChu, chua) => `<button type="button" class="o${co ? " co" : ""}" data-mo="${h(d.id)}" data-o="${f}">${co ? coChu : chua}</button>`;
+        return `<div class="dang1"><a href="#/gv/chang/${h(d.id)}" data-mo="${h(d.id)}" data-o="title">${ten}${d.published ? "" : `<small class="mut">đang ẩn</small>`}</a><div class="hai">${o("video", v, "▶ Video: đã có ✓", "+ Đăng video")}${o("tex", n, `📝 Bài tự luyện: ${n} câu ✓`, "+ Đăng bài tự luyện")}</div></div>`; };
+      return `<div class="dangs">${has.length > 1 ? `<small class="mut">${h(l.title)}</small>` : ""}${a.map(row).join("")}${gv ? `<button type="button" data-them="${h(l.id)}">+ Thêm dạng</button>` : ""}</div>`; }).join("");
   }
   function outline(ls, g, D) {
     const chs = window.CHUONG.of(g); if (!chs.length) return lessonList(ls, "#/bai/");
@@ -123,17 +127,21 @@
 
   const ytId = u => (/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/.exec(u || "") || [])[1];
   const driveP = u => { const m = /drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/.exec(u || ""); return m ? `https://drive.google.com/file/d/${m[1]}/preview` : ""; };
+  const vidSrc = u => ytId(u) ? "https://www.youtube-nocookie.com/embed/" + ytId(u) : driveP(u);
+  const tenDang = d => String(d.title).replace(/^Dạng\s*\d*\s*[.:]\s*/i, "");
   const safeUrl = u => /^https:\/\//i.test(u || "") ? u : "";
   async function lesson(id, step) {
     const l = await S.get("lessons", id); if (!l) return main.innerHTML = "<p>Không tìm thấy bài.</p>";
     const ex = stu() ? (await S.list("exams", [["published", true]])).filter(e => e.lessonId === id) : user && user.teacher ? (await S.list("exams")).filter(e => e.lessonId === id) : [];
     const N = ["Lí thuyết", "Xem video", "Bài tập tự luyện"];
     const v = ytId(l.video), pdf = safeUrl(l.pdf), dp = driveP(l.pdf);
+    const dv = (await dsDang(id)).map((d, i) => ({ i, ten: tenDang(d), src: vidSrc(d.video) })).filter(x => x.src);
+    const videoDang = () => dv.map(x => `<div class="card"><h3>Dạng ${x.i + 1}. ${h(x.ten)}</h3><div class="vid"><iframe loading="lazy" src="${h(x.src)}" title="${h(x.ten)}" allowfullscreen></iframe></div></div>`).join("");
     const body = [
       () => `<div class="card lt-page">${window.LiThuyet.html(l.theoryFig || l.theory) || "Chưa có lí thuyết."}</div>${pdf ? `<p><a class="btn" href="${h(pdf)}" target="_blank" rel="noopener">Mở tài liệu PDF</a></p>${dp ? `<iframe class="pdf" src="${dp}" title="Tài liệu"></iframe>` : ""}` : ""}`,
-      () => { const video = v ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${v}" title="${h(l.title)}" allowfullscreen></iframe></div>` : `<p class="mut">Bài này chưa có video.</p>`;
+      () => { const video = v ? `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${v}" title="${h(l.title)}" allowfullscreen></iframe></div>` : dv.length ? "" : `<p class="mut">Bài này chưa có video.</p>`;
         // có cả video và tài liệu Drive thì đặt cạnh nhau để vừa xem vừa dò
-        return v && dp ? `<div class="side"><div>${video}</div><iframe class="pdf" src="${dp}" title="Tài liệu của bài"></iframe></div>` : video + (pdf ? `<p><a class="btn" href="${h(pdf)}" target="_blank" rel="noopener">Mở tài liệu PDF</a></p>` : ""); },
+        return v && dp ? `<div class="side"><div>${video}</div><iframe class="pdf" src="${dp}" title="Tài liệu của bài"></iframe></div>` + videoDang() : video + (pdf ? `<p><a class="btn" href="${h(pdf)}" target="_blank" rel="noopener">Mở tài liệu PDF</a></p>` : "") + videoDang(); },
       () => `<div id="dg"><p>Đang tải…</p></div>${!user ? `<p>Em đăng nhập để làm bài và được chấm điểm.</p>${loginBtns()}` : ex.length ? `<h2 class="sec">Bài tập nộp cho ${h(C.goiLa)}</h2>${examCards(ex)}` : ""}${user && user.teacher ? `<p class="row"><a class="btn pri" href="#/gv/baihoc/${h(id)}">+ Thêm dạng toán</a><a class="btn" href="#/gv/de/moibt" data-giao>+ Thêm bài tập nộp</a></p>` : ""}<p class="mut">Làm xong bài thì qua <a href="${user && user.teacher ? "#/gv/chang" : "#/chang"}">chặng luyện</a> để nuôi cú.</p>`
     ];
     // Các bài cùng chương, và những bài em đã đánh dấu học xong
@@ -152,7 +160,7 @@
       if (i === 2) await dangCuaBai(main.querySelector("#dg"), id);
     };
     // chưa chỉ định bước thì mở bước đầu tiên có nội dung
-    await draw(step != null && N[+step] ? +step : (l.theory || l.theoryFig || pdf) || !v ? 0 : 1);
+    await draw(step != null && N[+step] ? +step : (l.theory || l.theoryFig || pdf) || !(v || dv.length) ? 0 : 1);
   }
   // Các dạng toán của bài: mỗi dạng một ô tròn, có video riêng (nếu có) và bài tập thực hành
   async function dsDang(id) {
@@ -162,9 +170,9 @@
   async function dangCuaBai(box, id) {
     const D = await dsDang(id), P = (stu() && await S.get("progress", user.uid)) || {}, done = P.done || {}, wrong = P.wrong || {};
     if (!box || !box.isConnected) return;
-    box.innerHTML = D.length ? `<ol class="dang-ds">${D.map((d, i) => { const n = (d.questions || []).length, v = ytId(d.video), p = wrong[d.id] && n ? Math.round((n - wrong[d.id].length) / n * 100) : null;
-      return `<li class="card${done[d.id] ? " done" : ""}"><div class="row sp"><i aria-hidden="true">${done[d.id] ? "★" : i + 1}</i><div class="ten"><b>Dạng ${i + 1}. ${h(d.title.replace(/^Dạng\s*\d*\s*[.:]\s*/i, ""))}</b><small class="mut">${n} câu${p === null ? "" : " · đúng " + p + "%"}${d.published ? "" : " · đang ẩn"}</small></div><div class="row">${v ? `<button type="button" data-xem="${v}">▶ Video</button>` : ""}<a class="btn pri" href="#/chang/${h(d.id)}">Luyện</a></div></div></li>`; }).join("")}</ol>` : `<p class="card mut">Bài này chưa có dạng toán nào.</p>`;
-    box.querySelectorAll("[data-xem]").forEach(b => b.onclick = () => { const li = b.closest("li"), cu = li.querySelector(".vid"); if (cu) return cu.remove(); li.insertAdjacentHTML("beforeend", `<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.xem}" title="Video của dạng" allowfullscreen></iframe></div>`); });
+    box.innerHTML = D.length ? `<ol class="dang-ds">${D.map((d, i) => { const n = (d.questions || []).length, v = vidSrc(d.video), p = wrong[d.id] && n ? Math.round((n - wrong[d.id].length) / n * 100) : null;
+      return `<li class="card${done[d.id] ? " done" : ""}"><div class="row sp"><i aria-hidden="true">${done[d.id] ? "★" : i + 1}</i><div class="ten"><b>Dạng ${i + 1}. ${h(tenDang(d))}</b><small class="mut">${n ? n + " câu tự luyện" : "Chưa có bài tự luyện"}${p === null ? "" : " · đúng " + p + "%"}${v ? "" : " · chưa có video"}${d.published ? "" : " · đang ẩn"}</small></div><div class="row">${v ? `<button type="button" data-xem="${h(v)}">▶ Video</button>` : ""}${n ? `<a class="btn pri" href="#/chang/${h(d.id)}">Luyện</a>` : ""}</div></div></li>`; }).join("")}</ol>` : `<p class="card mut">Bài này chưa có dạng toán nào.</p>`;
+    box.querySelectorAll("[data-xem]").forEach(b => b.onclick = () => { const li = b.closest("li"), cu = li.querySelector(".vid"); if (cu) return cu.remove(); li.insertAdjacentHTML("beforeend", `<div class="vid"><iframe src="${h(b.dataset.xem)}" title="Video của dạng" allowfullscreen></iframe></div>`); });
   }
   const giaoCho = (l, id) => ({ kind: "bt", lessonId: id, grade: String(l.grade), chapter: chapterOf(l) || "", title: "Bài tập: " + l.title });
   function examCards(a) {
@@ -485,6 +493,7 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
     if (!grades.includes(bhView.g)) bhView.g = ["12", "11", "10"].find(g => a.some(l => String(l.grade) === g)) || "12";
     const g = bhView.g, mine = a.filter(l => String(l.grade) === g), chs = C2.of(g);
     const DG = (await S.list("drills").catch(() => [])).filter(d => d.lessonId);
+    mine.forEach(l => { l.coVideoDang = DG.some(d => d.lessonId === l.id && vidSrc(d.video)); });
     const loose = chs.length ? mine.filter(l => !chapterOf(l)) : mine;
     // Lần đầu vào khối: mở sẵn các chương đang có bài
     if (!bhView.open) bhView.open = new Set([...chs.map(c => c.id), ...mine.map(l => chapterOf(l) || "none")]);
@@ -508,6 +517,7 @@ ${chs.map(c => box(c.id, c.label, mine.filter(l => chapterOf(l) === c.id), `<p><
     on("[data-g]", "click", b => { bhView.g = b.dataset.g; bhView.open = null; return gvLessons(); });
     on("details.ch summary", "click", s => { const d = s.parentNode; setTimeout(() => d.open ? bhView.open.add(d.dataset.ch) : bhView.open.delete(d.dataset.ch)); });
     on("[data-them]", "click", b => { const l = a.find(x => x.id === b.dataset.them); X.presetDang({ lessonId: l.id, grade: String(l.grade), title: "", topic: l.title, section: "Dạng toán", order: DG.filter(d => d.lessonId === l.id).length + 1, public: !!l.public, ve: "#/gv/baihoc" }); go("#/gv/chang/moi"); });
+    on("[data-mo]", "click", (b, e) => { e.preventDefault(); X.openDang({ o: b.dataset.o, ve: "#/gv/baihoc" }); go("#/gv/chang/" + b.dataset.mo); });
     // Bài chưa soạn: mã bài tạo sẵn, nhưng chỉ ghi bài vào dữ liệu khi thầy bấm Lưu dạng
     on("[data-thembai]", "click", b => {
       const n = +b.dataset.thembai, c = C2.of(g).find(x => x.title === b.dataset.chuong), item = c.bai.find(x => x.n === n), lid = `bai${g}-${n}-${Date.now().toString(36)}`;
