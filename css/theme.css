@@ -191,3 +191,10 @@ label[hidden]{display:none!important}
 .road li:nth-child(even) .cu svg{animation-delay:-1.3s}
 @keyframes cunhun{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(3deg)}}
 @media (prefers-reduced-motion:reduce){.road li .cu svg{animation:none}}
+
+.khoi3{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.khoi3 a b{display:block;font-size:1.6rem}
+.phong{display:flex;gap:20px;align-items:center;background:#0b3b4a;color:#fff;border-radius:16px;padding:22px;margin-bottom:16px}
+.phong .owl{flex:none;width:96px;height:96px}.phong h1{color:#fff;margin:0 0 4px}.phong p{margin:0}
+.card.dot{border-left:8px solid #c9973f!important}.card.dot .btn{border-radius:999px;padding-left:24px;padding-right:24px}
+@media(max-width:520px){.phong{padding:16px;gap:12px}.phong .owl{width:64px;height:64px}}

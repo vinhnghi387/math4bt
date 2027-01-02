@@ -399,7 +399,7 @@ ${rev ? `<p class="mut">Ôn bài để nhớ lâu, không tính điểm.</p>` : 
     };
     try { await load(); } catch (e) {}
     const cached = R.length > 0 && groups.length > 0;
-    const T2 = [["tong", "Tổng", total], ["xp", "Chặng luyện", r => r.xp], ["de", "Đề thi", r => r.de], ["bt", "Bài tập", r => r.bt]];
+    const T2 = [["tong", "Tổng", total], ["xp", "Chặng luyện", r => r.xp], ["de", "Phòng thi", r => r.de], ["bt", "Bài tập", r => r.bt]];
     draw = () => {
       if (!groups.some(x => x[0] === scope)) scope = groups[0][0];
       const val = T2.find(x => x[0] === tab)[2];
@@ -433,10 +433,10 @@ ${L.length >= 3 && val(L[2]) > 0 ? `<div class="podium">${[1, 0, 2].map(i => `<d
   // ===== TỔNG QUAN HỌC SINH VÀ DANH SÁCH BÀI SINH ĐỘNG =====
   // Linh vật riêng của web: bạn cú đội mũ cử nhân
   const OWL = `<svg class="owl" viewBox="0 0 120 120" aria-hidden="true"><ellipse cx="60" cy="72" rx="38" ry="40" fill="#2c6a59"/><ellipse cx="60" cy="84" rx="24" ry="24" fill="#f7e7c1"/><circle cx="45" cy="55" r="15" fill="#fff"/><circle cx="75" cy="55" r="15" fill="#fff"/><circle cx="47" cy="57" r="6" fill="#18302a"/><circle cx="73" cy="57" r="6" fill="#18302a"/><path d="M53 68h14l-7 10z" fill="#f6b91a"/><path d="M60 12 100 28 60 44 20 28z" fill="#14224a"/><path d="M96 30v18" stroke="#f6b91a" stroke-width="3"/><circle cx="96" cy="50" r="4" fill="#f6b91a"/></svg>`;
-  async function mine() {
+  async function mine(khoiXem) {
     const uid = A.user().uid;
     const [L, E, subs, P, D] = await Promise.all([S.list("lessons", [["published", true]]), S.list("exams", [["published", true]]), S.list("submissions", [["uid", uid]]), progress(), drills()]);
-    const k = String(A.khoi()), now = Date.now();
+    const k = String(khoiXem || A.khoi()), now = Date.now();
     const works = E.map(e => {
       const l = L.find(x => x.id === e.lessonId), g = String(e.grade || (l && l.grade) || ""), s = subs.find(x => x.examId === e.id);
       const state = s && s.status === "done" ? "done" : e.closeAt && now > e.closeAt ? "late" : s ? "doing" : "new";
@@ -459,11 +459,28 @@ ${L.length >= 3 && val(L[2]) > 0 ? `<div class="podium">${[1, 0, 2].map(i => `<d
     const first = groups.find(x => x.list.some(todo)) || groups[0];
     return groups.map(x => `<details class="ch" ${x === first ? `open data-first="1"` : ""}><summary><b>${h(x.c.label)}</b><span class="tag ${x.list.every(w => w.state === "done") ? "ok" : ""}">${x.list.filter(w => w.state === "done").length}/${x.list.length} đã nộp</span></summary><div class="works">${x.list.map(workCard).join("")}</div></details>`).join("");
   }
-  async function works(kind) {
+  const DOT = { gk1: "giữa kì 1", ck1: "cuối kì 1", gk2: "giữa kì 2", ck2: "cuối kì 2" };
+  const banner = (tua, mo, logo) => `<div class="phong">${logo ? OWL : ""}<div><h1>${tua}</h1><p>${mo}</p></div></div>`;
+  async function thiThu(dot, khoiXem) {
+    const ten = DOT[dot];
+    if (!["10", "11", "12"].includes(khoiXem)) {
+      const [L, E] = await Promise.all([S.list("lessons", [["published", true]]), S.list("exams", [["published", true]])]);
+      const so = g => E.filter(e => e.dot === dot && String(e.grade || (L.find(l => l.id === e.lessonId) || {}).grade || "") === g).length;
+      return main.innerHTML = `<p><a href="#/thi">← Phòng thi</a></p>${banner("Thi thử " + ten, "Em học lớp nào thì chọn lớp đó. Nộp bài là có điểm; lời giải xem khi thầy công bố.")}<h2>Chọn khối</h2><div class="khoi3">${["12", "11", "10"].map(g => `<a class="card dot plain" href="#/thi/${dot}/${g}"><b>Lớp ${g}</b><span class="mut">${so(g) ? so(g) + " đề " + ten : "Chưa có đề " + ten}</span></a>`).join("")}</div>`;
+    }
+    const { works: W } = await mine(khoiXem), a = W.filter(w => w.kind === "de" && w.e.dot === dot);
+    main.innerHTML = `<p><a href="#/thi/${dot}">← Chọn khối</a></p>${banner("Thi thử " + ten + " · Lớp " + khoiXem, a.length ? a.length + " đề. Chọn một đề để làm." : "Thầy chưa đăng đề cho đợt này, em quay lại sau nhé.")}<div class="works">${a.map(workCard).join("")}</div>`;
+  }
+  async function works(kind, dot, khoiXem) {
+    const de = kind !== "bt";
+    if (de && DOT[dot]) return thiThu(dot, khoiXem);
+    const ki = new Date().getMonth() < 7 ? 2 : 1; // tháng 1–7 là học kì 2
+    const dau = de ? `${banner("Phòng thi", "Bài kiểm tra thầy giao cho lớp em nằm ở đây.", true)}<div class="g2">${["gk", "ck"].map(x => `<div class="card dot"><h3>Thi thử ${DOT[x + ki]}</h3><p>Đề ${DOT[x + ki]} thầy đăng cho từng khối. Nộp bài là có điểm, lời giải xem khi thầy công bố.</p><a class="btn pri" href="#/thi/${x + ki}">Vào thi thử</a></div>`).join("")}</div>` : "";
+    if (de && A.user().teacher) return main.innerHTML = `<p><a href="#/gv/de">← Về trang soạn đề</a></p>${dau}<p class="card mut">Thầy đang xem như học sinh. Bên dưới, học sinh sẽ thấy các bài thầy giao cho khối của em.</p>`;
     const { works: W } = await mine(), a = W.filter(w => w.kind === kind), done = a.filter(w => w.state === "done").length;
     const what = kind === "bt" ? "bài tập" : "đề thi";
     const msg = !a.length ? `Chưa có ${what} nào, em quay lại sau nhé.` : done === a.length ? "Tuyệt vời, em đã làm hết rồi!" : done ? `Cố lên, còn ${a.length - done} ${what} nữa thôi!` : `Em chưa làm ${what} nào. Bắt đầu thôi!`;
-    main.innerHTML = `<h1>${kind === "bt" ? "Bài tập" : "Đề thi"} Toán ${h(A.khoi())}</h1>
+    main.innerHTML = `${de ? dau + `<h2 class="sec">Bài thầy giao · Toán ${h(A.khoi())}</h2>` : `<h1>Bài tập Toán ${h(A.khoi())}</h1>`}
 <div class="card hero2">${OWL}<div><b>${msg}</b>${meter(done, a.length)}<span class="mut">Đã nộp ${done}/${a.length}</span></div></div>
 <div class="g2"><label class="f">Tìm bài<input id="q" type="search" placeholder="Gõ tên bài"></label><label class="f">Trạng thái<select id="st"><option value="">Tất cả</option>${Object.entries(STATE).map(([v, t]) => `<option value="${v}">${t[0]}</option>`).join("")}</select></label></div>
 ${kind === "bt" ? chapters(a) : `<div class="works">${a.map(workCard).join("")}</div>`}<p class="mut" id="none" hidden>Không có bài nào khớp.</p>`;
@@ -491,7 +508,7 @@ ${pet(P, D)}
 <h2 class="sec">Việc cần làm</h2>${todo.length ? `<div class="works">${todo.map(workCard).join("")}</div>` : `<p class="card">🎉 Em không còn bài nào đang chờ.</p>`}${late ? `<p class="mut">⚠️ Có ${late} bài đã hết hạn.</p>` : ""}
 <div class="streak"><span>🔥</span><div><b>${run ? `Chuỗi ${run} ngày liên tiếp` : "Làm một chặng để bắt đầu chuỗi ngày của em"}</b><small>${run ? "Giữ lửa nhé, hôm nay học thêm một chặng." : "Chăm làm bài mỗi ngày để chuỗi dài thêm."}</small></div></div>
 <div class="today"><a class="card plain" href="#/vuotsong"><small>🎮 Trò chơi</small><b>Cú vượt sông</b><span class="mut">Đúng thì nhảy, sai mất tim</span></a><a class="card plain" href="#/dautruong"><small>🏁 Thi đua</small><b>Đấu trường toán</b><span class="mut">Đúng và nhanh là ăn điểm</span></a><a class="card plain" href="#/lotrinh"><small>🗺️ Lộ trình của em</small><b>Từng chương, từng bước</b><span class="mut">Xem mình đang ở đâu và làm gì tiếp</span></a><a class="card plain" href="#/onlai"><small>📕 Sổ tay lỗi sai</small><b>Sửa câu đã sai</b><span class="mut">Luyện lại đến khi nắm chắc</span></a><a class="card plain" href="#/nhiemvu"><small>🎯 Nhiệm vụ tuần</small><b>${(weekOf(done).s || []).length}/3 chặng · ${weekOf(done).c || 0}/15 thẻ</b><span class="mut">Bấm để xem và thi đua lớp</span></a></div>
-<div class="rings four">${ring(passed, D.length, "Chặng luyện", "#/chang")}${ring(count(bt), bt.length, "Bài tập", "#/bt")}${ring(count(de), de.length, "Đề thi", "#/thi")}${ring(nc, cs.length, "Thẻ công thức", "#/the")}</div>
+<div class="rings four">${ring(passed, D.length, "Chặng luyện", "#/chang")}${ring(count(bt), bt.length, "Bài tập", "#/bt")}${ring(count(de), de.length, "Phòng thi", "#/thi")}${ring(nc, cs.length, "Thẻ công thức", "#/the")}</div>
 ${planView((me || {}).lotrinh, W, D, P)}
 <h2 class="sec">Tự luyện thêm</h2><div class="card chips">${chip("chặng", passed, D.length, "#/chang")}${chip("thẻ công thức", nc, cs.length, "#/the")}${chip("bài giải mẫu", ns, sm.length, "#/mau")}<a class="chip" href="#/luyenthi">🎲 Thi thử</a><a class="chip" href="#/luyenthi">🏅 ${cert} chứng nhận</a></div>
 <h2 class="sec">Huy hiệu <span class="mut">${badges.filter(b => b[3]).length}/${badges.length}</span></h2><div class="badges">${badges.map(([i, t, d, ok]) => `<div class="card badge ${ok ? "on" : ""}"><span>${i}</span><b>${t}</b><small class="mut">${d}</small></div>`).join("")}</div>
