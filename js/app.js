@@ -79,10 +79,15 @@
     ls.sort(byBook).forEach(l => { const c = window.CHUONG.of(String(l.grade)).find(x => x.id === chapterOf(l)), k = `Toán ${l.grade}: ${c ? c.label : l.chapter}`; (g[k] = g[k] || []).push(l); });
     return Object.entries(g).map(([k, a]) => `<h2>${h(k)}</h2><div class="lessons">${a.map(l => lessonCard(l, href)).join("")}</div>`).join("");
   }
+  // Bài đã có dạng: chỉ một dòng nhỏ thay cho thẻ lớn (thẻ lớn dễ bị nhầm là khung video)
+  function lessonGon(l, href, ten) {
+    const gv = href.startsWith("#/gv/"), thieu = !(l.theory || l.theoryFig);
+    return `<a class="lesson gon" href="${href}${l.id}" data-t="${h(String(l.title).toLowerCase())}">${ten ? `<b>${h(l.title)}</b> · ` : ""}${gv ? `✏️ Sửa bài, thêm lí thuyết<small class="mut">${l.published ? "đang hiện cho học sinh" : "bản nháp"}${thieu ? " · chưa có lí thuyết" : ""}</small>` : "📖 Vào học bài này →"}</a>`;
+  }
   // Một chương: đủ tên bài theo sách, dưới mỗi tên là bài đã soạn (nếu có)
-  function slots(c, list, href, empty, below, under) {
+  function slots(c, list, href, empty, below, under, gon) {
     const rows = c.bai.map(b => { const has = list.filter(l => window.CHUONG.slot(l, c) === b.n), name = `Bài ${b.n}. ${b.title}`;
-      return `<div class="slot${has.length ? "" : " none"}" data-t="${h(name.toLowerCase())}"><div class="row sp"><span class="sname">${h(name)}</span>${has.length ? "" : empty(b, name)}</div>${has.length ? `<div class="lessons">${has.map(l => lessonCard(l, href)).join("")}</div>` : ""}${below && has.length ? below(has) : ""}${under && !has.length ? under(b) : ""}</div>`; }).join("");
+      return `<div class="slot${has.length ? "" : " none"}" data-t="${h(name.toLowerCase())}"><div class="row sp"><span class="sname">${h(name)}</span>${has.length ? "" : empty(b, name)}</div>${has.length ? (gon && has.every(gon) ? `<div class="gons">${has.map(l => lessonGon(l, href, has.length > 1 || l.title !== b.title)).join("")}</div>` : `<div class="lessons">${has.map(l => lessonCard(l, href)).join("")}</div>`) : ""}${below && has.length ? below(has) : ""}${under && !has.length ? under(b) : ""}</div>`; }).join("");
     const other = list.filter(l => !window.CHUONG.slot(l, c));
     return rows + (other.length ? `<div class="slot"><div class="row sp"><span class="sname">Bài khác trong chương</span></div><div class="lessons">${other.map(l => lessonCard(l, href)).join("")}</div></div>` : "");
   }
@@ -93,14 +98,14 @@
       const row = (d, i) => { const n = (d.questions || []).length, v = !!vidSrc(d.video), ten = `<b>Dạng ${i + 1}.</b> <span>${h(tenDang(d))}</span>`;
         if (!gv) return `<a href="#/bai/${h(l.id)}/2">${ten}<small class="mut">${[v && "▶ Video", n && n + " câu tự luyện"].filter(Boolean).join(" · ") || "Đang soạn"}</small></a>`;
         const o = (f, co, coChu, chua) => `<button type="button" class="o${co ? " co" : ""}" data-mo="${h(d.id)}" data-o="${f}">${co ? coChu : chua}</button>`;
-        return `<div class="dang1"><a href="#/gv/chang/${h(d.id)}" data-mo="${h(d.id)}" data-o="title">${ten}${d.published ? "" : `<small class="mut">đang ẩn</small>`}</a><div class="hai">${o("video", v, "▶ Video: đã có ✓", "+ Đăng video")}${o("tex", n, `📝 Bài tự luyện: ${n} câu ✓`, "+ Đăng bài tự luyện")}</div></div>`; };
+        return `<div class="dang1"><a href="#/gv/chang/${h(d.id)}" data-mo="${h(d.id)}" data-o="title">${ten}${d.published ? "" : `<small class="mut">đang ẩn</small>`}</a>${v ? khungVideo(vidSrc(d.video), tenDang(d)) : ""}<div class="hai">${o("video", v, "▶ Đổi video", "+ Đăng video")}${o("tex", n, `📝 Bài tự luyện: ${n} câu ✓`, "+ Đăng bài tự luyện")}</div></div>`; };
       return `<div class="dangs">${has.length > 1 ? `<small class="mut">${h(l.title)}</small>` : ""}${a.map(row).join("")}${gv ? `<button type="button" data-them="${h(l.id)}">+ Thêm dạng</button>` : ""}</div>`; }).join("");
   }
   function outline(ls, g, D) {
     const chs = window.CHUONG.of(g); if (!chs.length) return lessonList(ls, "#/bai/");
     const loose = ls.filter(l => !chapterOf(l));
     return chs.map(c => { const mine = ls.filter(l => chapterOf(l) === c.id).sort(byBook); if (!mine.length && !c.bai.length) return "";
-      return `<details class="ch${mine.length ? "" : " empty0"}" ${mine.length ? "open" : ""}><summary><b>${h(c.label)}</b><span class="tag ${mine.length ? "ok" : ""}">${mine.length ? mine.length + " bài đã có" : "Sắp có"}</span></summary>${slots(c, mine, "#/bai/", () => `<span class="tag">Chưa có</span>`, has => dangDuoi(has, D || [], false))}</details>`; }).join("")
+      return `<details class="ch${mine.length ? "" : " empty0"}" ${mine.length ? "open" : ""}><summary><b>${h(c.label)}</b><span class="tag ${mine.length ? "ok" : ""}">${mine.length ? mine.length + " bài đã có" : "Sắp có"}</span></summary>${slots(c, mine, "#/bai/", () => `<span class="tag">Chưa có</span>`, has => dangDuoi(has, D || [], false), null, l => (D || []).some(d => d.lessonId === l.id))}</details>`; }).join("")
       + (loose.length ? `<h2>Bài khác</h2><div class="lessons">${loose.map(l => lessonCard(l, "#/bai/")).join("")}</div>` : "");
   }
   async function home() {
@@ -128,6 +133,7 @@
   const ytId = u => (/(?:youtu\.be\/|v=|embed\/|shorts\/|live\/)([\w-]{11})/.exec(u || "") || [])[1];
   const driveP = u => { const m = /drive\.google\.com\/(?:file\/d\/|open\?id=)([\w-]+)/.exec(u || ""); return m ? `https://drive.google.com/file/d/${m[1]}/preview` : ""; };
   const vidSrc = u => ytId(u) ? "https://www.youtube-nocookie.com/embed/" + ytId(u) : driveP(u);
+  const khungVideo = (src, ten) => `<div class="vdang"><div class="vid"><iframe loading="lazy" src="${h(src)}" title="${h(ten)}" allowfullscreen></iframe></div></div>`;
   const tenDang = d => String(d.title).replace(/^Dạng\s*\d*\s*[.:]\s*/i, "");
   const safeUrl = u => /^https:\/\//i.test(u || "") ? u : "";
   async function lesson(id, step) {
@@ -171,8 +177,7 @@
     const D = await dsDang(id), P = (stu() && await S.get("progress", user.uid)) || {}, done = P.done || {}, wrong = P.wrong || {};
     if (!box || !box.isConnected) return;
     box.innerHTML = D.length ? `<ol class="dang-ds">${D.map((d, i) => { const n = (d.questions || []).length, v = vidSrc(d.video), p = wrong[d.id] && n ? Math.round((n - wrong[d.id].length) / n * 100) : null;
-      return `<li class="card${done[d.id] ? " done" : ""}"><div class="row sp"><i aria-hidden="true">${done[d.id] ? "★" : i + 1}</i><div class="ten"><b>Dạng ${i + 1}. ${h(tenDang(d))}</b><small class="mut">${n ? n + " câu tự luyện" : "Chưa có bài tự luyện"}${p === null ? "" : " · đúng " + p + "%"}${v ? "" : " · chưa có video"}${d.published ? "" : " · đang ẩn"}</small></div><div class="row">${v ? `<button type="button" data-xem="${h(v)}">▶ Video</button>` : ""}${n ? `<a class="btn pri" href="#/chang/${h(d.id)}">Luyện</a>` : ""}</div></div></li>`; }).join("")}</ol>` : `<p class="card mut">Bài này chưa có dạng toán nào.</p>`;
-    box.querySelectorAll("[data-xem]").forEach(b => b.onclick = () => { const li = b.closest("li"), cu = li.querySelector(".vid"); if (cu) return cu.remove(); li.insertAdjacentHTML("beforeend", `<div class="vid"><iframe src="${h(b.dataset.xem)}" title="Video của dạng" allowfullscreen></iframe></div>`); });
+      return `<li class="card${done[d.id] ? " done" : ""}"><div class="row sp"><i aria-hidden="true">${done[d.id] ? "★" : i + 1}</i><div class="ten"><b>Dạng ${i + 1}. ${h(tenDang(d))}</b><small class="mut">${n ? n + " câu tự luyện" : "Chưa có bài tự luyện"}${p === null ? "" : " · đúng " + p + "%"}${v ? "" : " · chưa có video"}${d.published ? "" : " · đang ẩn"}</small></div><div class="row">${n ? `<a class="btn pri" href="#/chang/${h(d.id)}">Luyện</a>` : ""}</div></div>${v ? khungVideo(v, tenDang(d)) : ""}</li>`; }).join("")}</ol>` : `<p class="card mut">Bài này chưa có dạng toán nào.</p>`;
   }
   const giaoCho = (l, id) => ({ kind: "bt", lessonId: id, grade: String(l.grade), chapter: chapterOf(l) || "", title: "Bài tập: " + l.title });
   function examCards(a) {
@@ -499,7 +504,7 @@ ${a.length ? table(cur.list) : `<p class="mut">Chưa có em nào. Gửi địa c
     if (!bhView.open) bhView.open = new Set([...chs.map(c => c.id), ...mine.map(l => chapterOf(l) || "none")]);
     const box = (key, label, list, add, cls, c) => {
       const book = c && c.bai.length, done = book ? c.bai.filter(b => list.some(l => C2.slot(l, c) === b.n)).length : 0;
-      const inner = book ? slots(c, list, "#/gv/baihoc/", b => `<a class="btn" href="#/gv/baihoc/moi" data-add="${h(c.title)}" data-bai="${b.n}">+ Soạn bài này</a>`, has => dangDuoi(has, DG, true), b => `<div class="dangs"><button type="button" data-thembai="${b.n}" data-chuong="${h(c.title)}">+ Thêm dạng</button></div>`) : list.length ? `<div class="lessons">${list.map(l => lessonCard(l, "#/gv/baihoc/")).join("")}</div>` : "";
+      const inner = book ? slots(c, list, "#/gv/baihoc/", b => `<a class="btn" href="#/gv/baihoc/moi" data-add="${h(c.title)}" data-bai="${b.n}">+ Soạn bài này</a>`, has => dangDuoi(has, DG, true), b => `<div class="dangs"><button type="button" data-thembai="${b.n}" data-chuong="${h(c.title)}">+ Thêm dạng</button></div>`, () => true) : list.length ? `<div class="lessons">${list.map(l => lessonCard(l, "#/gv/baihoc/")).join("")}</div>` : "";
       return `<details class="ch ${cls}${list.length ? "" : " empty0"}" data-ch="${key}" ${bhView.open.has(key) ? "open" : ""}><summary><b>${h(label)}</b><span class="tag ${cls ? "warn" : list.length ? "ok" : ""}">${book ? `đã soạn ${done}/${c.bai.length} bài` : list.length + " bài"}</span></summary>${inner}${add}</details>`;
     };
     main.innerHTML = `<div class="row sp"><h1>Bài học</h1><a class="btn pri" href="#/gv/baihoc/moi">+ Thêm bài học</a></div>

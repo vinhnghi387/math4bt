@@ -178,6 +178,10 @@ label[hidden]{display:none!important}
 .dang1{align-self:stretch;border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px}
 .dangs .dang1 a{border:0;padding:4px 6px}
 .dang1 .hai{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:6px}
+.gons{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:4px}
+.gons a.gon{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:baseline;font-size:.92rem;text-decoration:none;padding:4px 0}
+.gons a.gon:hover{text-decoration:underline}
+.vdang{max-width:440px;margin-top:8px}.dang-ds .vdang .vid{margin-top:0}
 .dang1 .o{border-style:dashed}.dang1 .o.co{border-style:solid;border-color:#15803d;background:#f1fbf3;color:#14632f}
 
 /* Cú trang trí trên đường chặng: nằm ở cột trống, đối diện khung tên ô */
