@@ -114,6 +114,29 @@ ${contact ? `<h2>Liên hệ</h2><div class="card"><h3>${h(s.teacher)}</h3>${s.ad
     const draw = () => { const o = ol.getBoundingClientRect(); path.setAttribute("d", [...ol.querySelectorAll("i")].map((el, n) => { const r = el.getBoundingClientRect(); return (n ? "L" : "M") + (r.left + r.width / 2 - o.left) + " " + (r.top + r.height / 2 - o.top); }).join(" ")); };
     draw(); if (window.ResizeObserver) new ResizeObserver(draw).observe(ol);
   }
+  // Chú cú trang trí ở phía trống của mỗi ô trên đường chặng, mỗi ô một dáng
+  function cuDeco(i) {
+    const k = i % 6, nham = k === 4;
+    const canh = (x, r, c) => `<ellipse cx="${x}" cy="${c}" rx="10" ry="21" fill="#24574a" transform="rotate(${r} ${x} ${c})"/>`;
+    const mat = nham ? `<path d="M37 57q8 7 16 0M67 57q8 7 16 0" fill="none" stroke="#18302a" stroke-width="3.5" stroke-linecap="round"/>` : `<circle cx="47" cy="58" r="6.5" fill="#18302a"/><circle cx="73" cy="58" r="6.5" fill="#18302a"/><circle cx="49" cy="56" r="2" fill="#fff"/><circle cx="75" cy="56" r="2" fill="#fff"/>`;
+    const do_ = [
+      // đọc sách
+      `<path d="M26 86q17-8 34 2 17-10 34-2v24q-17-7-34 2-17-9-34-2z" fill="#fff" stroke="#0b6e9f" stroke-width="3"/><path d="M60 88v24M34 94l18 3M34 102l18 3M86 94l-18 3M86 102l-18 3" stroke="#0b6e9f" stroke-width="2" fill="none"/>`,
+      // cử nhân
+      `<path d="M60 8 100 24 60 40 20 24z" fill="#14224a"/><path d="M96 26v18" stroke="#f6b91a" stroke-width="3"/><circle cx="96" cy="46" r="4" fill="#f6b91a"/>`,
+      // có ý tưởng
+      `<circle cx="102" cy="22" r="12" fill="#ffd45c"/><path d="M97 33h10v8H97z" fill="#8fa0bd"/><path d="M102 2v5M83 10l4 4M121 10l-4 4" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>`,
+      // đeo kính, cầm bút chì
+      `<g fill="none" stroke="#14224a" stroke-width="3.5"><circle cx="45" cy="56" r="17"/><circle cx="75" cy="56" r="17"/></g><g transform="rotate(35 100 86)"><rect x="95" y="62" width="10" height="38" fill="#f6b91a"/><path d="M95 100h10l-5 11z" fill="#f7e7c1"/><rect x="95" y="56" width="10" height="7" fill="#e4572e"/></g>`,
+      // ngủ gật
+      `<g fill="#6b7fa8" font-family="sans-serif" font-weight="700"><text x="92" y="30" font-size="20">z</text><text x="106" y="16" font-size="14">z</text></g>`,
+      // ăn mừng
+      `<path d="M60 4 76 36H44z" fill="#e4572e"/><circle cx="60" cy="5" r="5" fill="#ffd45c"/><path d="M12 30l8 6M108 28l-8 7M16 60h-9M104 58h9" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>`
+    ][k];
+    const gio = k === 5 || k === 2;
+    return `<u class="cu cu${k}" aria-hidden="true"><svg viewBox="0 0 124 124">${canh(22, gio ? 130 : 18, gio ? 58 : 80)}${canh(98, k === 5 ? -130 : -18, k === 5 ? 58 : 80)}<path d="M30 46 32 18 54 36zM90 46 88 18 66 36z" fill="#2c6a59"/><path d="M46 110v8m-6 0h12M74 110v8m-6 0h12" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/><ellipse cx="60" cy="72" rx="38" ry="40" fill="#2c6a59"/><ellipse cx="60" cy="86" rx="24" ry="22" fill="#f7e7c1"/><circle cx="45" cy="56" r="15" fill="#fff"/><circle cx="75" cy="56" r="15" fill="#fff"/>${mat}<path d="M53 69h14l-7 10z" fill="#f6b91a"/>${do_}</svg></u>`;
+  }
+
   async function path() {
     const [all0, P] = await Promise.all([drills(), progress()]);
     const every = all0, road = all0.filter(d => !d.lessonId); // dạng toán của bài học chỉ hiện trong bài
@@ -132,7 +155,7 @@ ${contact ? `<h2>Liên hệ</h2><div class="card"><h3>${h(s.teacher)}</h3>${s.ad
       const node = (d, i) => {
         const done = P.done[d.id], now = next && d.id === next.id, p = pct(d, P);
         const r = ((P.done || {})._run || {})[d.id], part = r && r.n === d.questions.length && r.a.length ? Math.round(r.a.length / r.n * 100) : null;
-        return `<li class="${done ? "done" : now ? "now" : ""}${d.advanced ? " adv" : ""} s${i % 4}"><a href="#/chang/${d.id}"><i>${now ? `<em>Học ô này nhé!</em>` : ""}<span>${done ? "★" : i + 1}</span></i><div><b>${h(d.title)}</b><small>${d.questions.length} câu${part !== null ? " · Đã làm " + part + "%" : p === null ? "" : " · đúng " + Math.round(p * 100) + "%"}${boss && !d.published ? " · đang ẩn" : ""}</small>${part === null ? "" : `<span class="part"><span style="width:${part}%"></span></span>`}</div></a>${boss ? `<a class="edit" href="#/gv/chang/${d.id}">✎ Sửa</a>` : ""}</li>`;
+        return `<li class="${done ? "done" : now ? "now" : ""}${d.advanced ? " adv" : ""} s${i % 4}"><a href="#/chang/${d.id}"><i>${now ? `<em>Học ô này nhé!</em>` : ""}<span>${done ? "★" : i + 1}</span></i><div><b>${h(d.title)}</b><small>${d.questions.length} câu${part !== null ? " · Đã làm " + part + "%" : p === null ? "" : " · đúng " + Math.round(p * 100) + "%"}${boss && !d.published ? " · đang ẩn" : ""}</small>${part === null ? "" : `<span class="part"><span style="width:${part}%"></span></span>`}</div>${cuDeco(i)}</a>${boss ? `<a class="edit" href="#/gv/chang/${d.id}">✎ Sửa</a>` : ""}</li>`;
       };
       const all = G.length, pc = all ? Math.round(count(G) / all * 100) : 0;
       const review = (x, a) => {
